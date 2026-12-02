@@ -7,10 +7,11 @@
 */
 
 const KEY = "jb-intro-seen";
+const ALWAYS = import.meta.env.VITE_INTRO_ALWAYS === "1";
 
 function shouldPlay() {
   try {
-    if (sessionStorage.getItem(KEY)) return false;
+    if (!ALWAYS && sessionStorage.getItem(KEY)) return false;
   } catch { /* storage blocked: still play */ }
   const path = location.pathname.replace(/\/+$/, "");
   const hash = location.hash.replace(/^#/, "");
@@ -25,6 +26,7 @@ export function startIntro() {
 
   const root = document.documentElement;
   root.classList.add("jb-intro");
+  window.__jbHero = "pending"; // the home hero plays its own sequence after this one
 
   const veil = document.createElement("div");
   veil.className = "jbi-veil";
@@ -65,6 +67,8 @@ export function startIntro() {
   function reveal() {
     root.classList.remove("jb-intro");
     root.classList.add("jb-reveal");
+    window.__jbHero = "go";
+    dispatchEvent(new Event("jb:intro-done"));
     window.setTimeout(() => root.classList.remove("jb-reveal"), 2400);
   }
 

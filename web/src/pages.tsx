@@ -7,6 +7,7 @@ import { DEMO, supabase } from "./lib/supabase";
 import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
 import type { Kind, Member, Post, Program } from "./lib/types";
 import logoFull from "./assets/logo-full.webp";
+import { Hero } from "./hero";
 import coverMember from "./assets/cover-member.webp";
 
 const KIND_LABEL: Record<Kind, { en: string; bn: string }> = {
@@ -159,22 +160,7 @@ export function Home() {
   const next = upcoming.data?.[0];
   return (
     <>
-      <section className="hero">
-        <div className="wrap hero-in">
-          <div className="hero-logo">
-            <span className="sunglow" aria-hidden="true" />
-            <img src={logoFull} alt={t.org} width={907} height={1160} />
-          </div>
-          <div className="hero-copy">
-            <h1>{t.home.title}</h1>
-            <p className="lead">{t.home.body}</p>
-            <div className="btns">
-              <Link to="donate" className="btn btn-gold">{t.home.donate}</Link>
-              <Link to="join" className="btn btn-line">{t.home.join}</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       <section className="sec wrap">
         <h2 className="h2">{t.home.explore}</h2>
