@@ -11,6 +11,7 @@ import logoSmall from "./assets/logo-small.webp";
 export function Header({ page }: { page: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const main: [string, string][] = [
     ["home", t.nav.home],
     ["about", t.nav.about],
@@ -27,10 +28,29 @@ export function Header({ page }: { page: string }) {
     window.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [open]);
-  useEffect(() => { setOpen(false); }, [page]);
+  useEffect(() => { setOpen(false); setHidden(false); }, [page]);
+  // Hide the bar while scrolling down, bring it back as soon as the visitor scrolls up
+  useEffect(() => {
+    let last = window.scrollY, ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const y = Math.max(0, window.scrollY);
+        const d = y - last;
+        if (y < 80) setHidden(false);
+        else if (d > 6) setHidden(true);
+        else if (d < -6) setHidden(false);
+        if (Math.abs(d) > 6 || y < 80) last = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const isActive = (k: string) => page === k || (k === "programs" && page === "program") || (k === "members" && page === "member") || (k === "contact" && page === "join") || (k === "settings" && (page === "login" || page === "verify"));
   return (
-    <header className="hdr">
+    <header className={`hdr${hidden && !open ? " hdr-hidden" : ""}`}>
       {DEMO && <p className="sample">{t.sample}</p>}
       <div className="hdr-main wrap">
         <Link to="home" className="hdr-logo">
