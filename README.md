@@ -20,7 +20,11 @@ Website and member/admin app for Jukto Borno Organization, a volunteer humanitar
 - `npm run build` — live site (reads `web/.env`).
 - `npm run build:demo` — design preview with sample content (`VITE_DEMO=1`).
 
-Hosting needs SPA fallback; `public/_redirects` (Cloudflare Pages / Netlify) and `vercel.json` are included.
+## Hosting
+
+Live at https://juktoborno.org (Cloudflare, account webcodetime@gmail.com). The site is an assets-only
+Cloudflare Worker named `juktoborno` with single-page-app fallback; `www` and the bare domain both point to it.
+Also reachable at https://juktoborno.juktoborno.workers.dev. See `scripts/asset-manifest.py` for the deploy steps.
 
 ## Run locally
 
