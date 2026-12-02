@@ -1,59 +1,162 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
 import { Cover, Field, Frame, MemberCard, PageHead, Sent } from "./components";
-import { BKASH, DONORS, DUTIES, EXPENSES, FUND, KIND_LABEL, MEMBERS, POSTS, PROGRAMS, STORY, TIMELINE, UPCOMING, type Kind, type Program } from "./data";
+import { api, useLoad } from "./lib/api";
+import { DEMO, supabase } from "./lib/supabase";
+import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
+import type { Kind, Member, Post, Program } from "./lib/types";
 import logoFull from "./assets/logo-full.webp";
 import coverMember from "./assets/cover-member.webp";
 
-/* ---------- shared bits ---------- */
+const KIND_LABEL: Record<Kind, { en: string; bn: string }> = {
+  winter: { en: "Winter relief", bn: "শীতকালীন সহায়তা" },
+  flood: { en: "Flood relief", bn: "বন্যায় ত্রাণ" },
+  ramadan: { en: "Ramadan support", bn: "রমজান সহায়তা" },
+  other: { en: "Other programs", bn: "অন্যান্য প্রোগ্রাম" },
+};
+
+function firstGrapheme(s: string) {
+  const seg = new Intl.Segmenter("bn", { granularity: "grapheme" });
+  for (const g of seg.segment(s.trim())) return g.segment;
+  return "";
+}
+const monoFor = (m: Member) => firstGrapheme(String(m.bn?.position || m.position || m.full_name || "য"));
+const roleBn = (m: Member) => String(m.bn?.position || m.position);
+
+/* ---------- shared ---------- */
+
+function Status({ loading, error, empty, emptyText, children }: { loading: boolean; error: string | null; empty?: boolean; emptyText?: string; children: ReactNode }) {
+  const { t } = useI18n();
+  if (loading) return <p className="state" role="status">{t.common.loading}</p>;
+  if (error) return <p className="state state-bad" role="alert">{t.common.error}</p>;
+  if (empty) return <p className="state">{emptyText}</p>;
+  return <>{children}</>;
+}
 
 function FundStrip() {
-  const { t, money, num } = useI18n();
+  const { t, money, num, lang, settings } = useI18n();
+  const { data } = useLoad(api.fund);
+  const manual = settings.fund_manual === "on";
+  const f = manual
+    ? { balance: Number(settings.fund_manual_balance || 0), received: Number(settings.fund_manual_received || 0), spent: Number(settings.fund_manual_spent || 0), supporters_week: data?.supporters_week ?? 0, last_updated: null }
+    : data;
   return (
-    <section className="fund">
+    <section className="fund" aria-busy={!f}>
       <div className="wrap fund-in">
         <div className="fund-main">
           <span className="lbl">{t.fund.balance}</span>
-          <strong><i className="live" aria-hidden="true" />{money(FUND.balance)}</strong>
+          <strong><i className="live" aria-hidden="true" />{f ? money(f.balance) : "৳ —"}</strong>
         </div>
         <dl className="fund-list">
-          <div><dt>{t.fund.received}</dt><dd>{money(FUND.received)}</dd></div>
-          <div><dt>{t.fund.spent}</dt><dd>{money(FUND.spent)}</dd></div>
-          <div><dt>{t.fund.week}</dt><dd>{num(FUND.week)}</dd></div>
+          <div><dt>{t.fund.received}</dt><dd>{f ? money(f.received) : "—"}</dd></div>
+          <div><dt>{t.fund.spent}</dt><dd>{f ? money(f.spent) : "—"}</dd></div>
+          <div><dt>{t.fund.week}</dt><dd>{f ? num(f.supporters_week) : "—"}</dd></div>
         </dl>
-        <span className="fund-date">{t.fund.updated}</span>
+        {f?.last_updated && <span className="fund-date">{fmtDate(f.last_updated, lang)}</span>}
       </div>
     </section>
   );
 }
 
 function ProgramCard({ p }: { p: Program }) {
-  const { t, b, num } = useI18n();
+  const { t, lang, num } = useI18n();
   return (
     <Link to={`program-${p.slug}`} className="pcard">
-      <Cover kind={p.kind} label={b(p.date)} />
+      <Cover kind={p.kind} label={fmtDate(p.program_date, lang)} src={p.cover_image} alt={pick(p, "title", lang)} />
       <div className="pcard-body">
-        <span className="pcard-kind">{b(KIND_LABEL[p.kind])}</span>
-        <h3>{b(p.title)}</h3>
-        <p>{b(p.summary)}</p>
-        <span className="pcard-meta"><strong>{num(p.reached)}</strong> {t.programs.reached}</span>
+        <span className="pcard-kind">{KIND_LABEL[p.kind][lang]}</span>
+        <h3>{pick(p, "title", lang)}</h3>
+        <p>{pick(p, "subtitle", lang)}</p>
+        {p.people_reached > 0 && <span className="pcard-meta"><strong>{num(p.people_reached)}</strong> {t.programs.reached}</span>}
       </div>
     </Link>
   );
 }
 
+function DateBox({ iso }: { iso: string | null }) {
+  const { lang } = useI18n();
+  if (!iso) return null;
+  return (
+    <div className="datebox">
+      <strong>{fmtDate(iso, lang, { day: "numeric" })}</strong>
+      <span>{fmtDate(iso, lang, { month: "short", year: "numeric" })}</span>
+    </div>
+  );
+}
+
+function JoinBand() {
+  const { t } = useI18n();
+  return (
+    <section className="joinband">
+      <div className="wrap joinband-in">
+        <h2>{t.join.lead}</h2>
+        <Link to="join" className="btn btn-black">{t.home.join}</Link>
+      </div>
+    </section>
+  );
+}
+
+function useSubmit(fn: () => Promise<unknown>) {
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setState("sending");
+    try { await fn(); setState("sent"); } catch { setState("failed"); }
+  };
+  return { state, submit };
+}
+
+function SubmitRow({ state, label, sentText }: { state: string; label: string; sentText: string }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <button className="btn btn-gold" type="submit" disabled={state === "sending" || state === "sent"}>{state === "sending" ? t.common.sending : label}</button>
+      {state === "sent" && <Sent text={sentText} />}
+      {state === "failed" && <p className="notice bad" role="alert">{t.common.failed}</p>}
+    </>
+  );
+}
+
 /* ---------- Home ---------- */
 
+function PostPopup({ posts }: { posts: Post[] }) {
+  const { lang } = useI18n();
+  const p = posts.find((x) => x.popup_enabled && (!x.popup_expires_at || new Date(x.popup_expires_at).getTime() > Date.now()));
+  const [open, setOpen] = useState(() => {
+    if (!p) return false;
+    try { return localStorage.getItem("jb-popup") !== p.id; } catch { return true; }
+  });
+  if (!p || !open) return null;
+  const close = () => { setOpen(false); try { localStorage.setItem("jb-popup", p.id); } catch { /* ignore */ } };
+  return (
+    <div className="popup" role="dialog" aria-modal="true" aria-label={pick(p, "title", lang)}>
+      <div className="popup-card">
+        {p.image_url && <img src={p.image_url} alt="" />}
+        <h2 className="h3">{pick(p, "title", lang)}</h2>
+        <p>{pick(p, "description", lang)}</p>
+        <div className="btns">
+          <Link to="posts" className="btn btn-gold" onClick={close}>{lang === "bn" ? "আপডেট দেখুন" : "Read the update"}</Link>
+          <button className="btn btn-line" onClick={close}>{lang === "bn" ? "বন্ধ করুন" : "Close"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Home() {
-  const { t, b, num } = useI18n();
+  const { t, lang } = useI18n();
+  const programs = useLoad(() => api.programs("completed"));
+  const upcoming = useLoad(() => api.programs("upcoming"));
+  const stories = useLoad(api.stories);
+  const posts = useLoad(api.posts);
   const doors = [
     ["programs", "প্রোগ্রাম", t.home.doors.programs],
     ["members", "সদস্য", t.home.doors.members],
     ["upcoming", "আসছে", t.home.doors.upcoming],
     ["donate", "দান", t.home.doors.donate],
   ] as const;
-  const next = UPCOMING[0];
+  const next = upcoming.data?.[0];
   return (
     <>
       <section className="hero">
@@ -91,52 +194,66 @@ export function Home() {
         </div>
       </section>
 
+      {stories.data && stories.data.stories.length > 0 && (
+        <section className="sec wrap">
+          {[...stories.data.groups, { id: "", title: t.common.stories, subtitle: "", bn: { title: t.common.stories }, position: 999 }].map((g) => {
+            const list = stories.data!.stories.filter((s) => (s.group_id ?? "") === g.id);
+            if (!list.length) return null;
+            return (
+              <div key={g.id || "none"} className="story-group">
+                <h2 className="h2">{pick(g, "title", lang)}</h2>
+                {g.subtitle && <p className="lead">{pick(g, "subtitle", lang)}</p>}
+                <div className="pgrid">
+                  {list.map((s) => (
+                    <Link key={s.id} to={`story-${s.id}`} className="pcard">
+                      {s.image_url ? <div className="cover cover-photo"><img src={s.image_url} alt="" loading="lazy" /></div> : <Cover kind="other" />}
+                      <div className="pcard-body"><h3>{pick(s, "title", lang)}</h3><p>{pick(s, "subtitle", lang)}</p></div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       <section className="sec wrap">
         <div className="sec-head">
           <h2 className="h2">{t.home.latest}</h2>
           <Link to="programs" className="tlink">{t.home.allPrograms}</Link>
         </div>
-        <div className="pgrid">
-          {PROGRAMS.slice(0, 3).map((p) => <ProgramCard key={p.slug} p={p} />)}
-        </div>
+        <Status loading={programs.loading} error={programs.error} empty={!programs.data?.length} emptyText={t.common.noPrograms}>
+          <div className="pgrid">{programs.data?.slice(0, 3).map((p) => <ProgramCard key={p.slug} p={p} />)}</div>
+        </Status>
       </section>
 
-      <section className="sec wrap">
-        <div className="next">
-          <div className="datebox"><strong>{num(next.day)}</strong><span>{b(next.month)} {num(next.year)}</span></div>
-          <div className="next-copy">
-            <span className="kicker">{t.home.next}</span>
-            <h2 className="h2">{b(next.title)}</h2>
-            <p>{b(next.body)}</p>
-            <p className="muted">{b(next.place)} — {num(next.needed)} {t.upcoming.needed}</p>
+      {next && (
+        <section className="sec wrap">
+          <div className="next">
+            <DateBox iso={next.program_date} />
+            <div className="next-copy">
+              <span className="kicker">{t.home.next}</span>
+              <h2 className="h2">{pick(next, "title", lang)}</h2>
+              <p>{pick(next, "subtitle", lang)}</p>
+            </div>
+            <Link to="upcoming" className="btn btn-gold">{t.upcoming.volunteer}</Link>
           </div>
-          <Link to="upcoming" className="btn btn-gold">{t.upcoming.volunteer}</Link>
-        </div>
-      </section>
+        </section>
+      )}
 
       <JoinBand />
+      {posts.data && <PostPopup posts={posts.data} />}
     </>
-  );
-}
-
-function JoinBand() {
-  const { t } = useI18n();
-  return (
-    <section className="joinband">
-      <div className="wrap joinband-in">
-        <h2>{t.join.lead}</h2>
-        <Link to="join" className="btn btn-black">{t.home.join}</Link>
-      </div>
-    </section>
   );
 }
 
 /* ---------- About ---------- */
 
 export function About() {
-  const { t, b, num } = useI18n();
+  const { t, num, lang } = useI18n();
+  const programs = useLoad(() => api.programs("completed"));
   const kinds: Kind[] = ["flood", "winter", "ramadan"];
-  const counts: Record<Kind, number> = { flood: 7, winter: 9, ramadan: 6 };
+  const count = (k: Kind) => programs.data?.filter((p) => p.kind === k).length ?? 0;
   return (
     <>
       <PageHead title={t.about.title} lead={t.about.lead} ghost="আমরা" />
@@ -158,8 +275,8 @@ export function About() {
           {kinds.map((k) => (
             <Link key={k} to="programs" className="kind">
               <Cover kind={k} />
-              <h3>{b(KIND_LABEL[k])}</h3>
-              <span className="muted">{num(counts[k])} {t.nav.programs.toLowerCase()}</span>
+              <h3>{KIND_LABEL[k][lang]}</h3>
+              {programs.data && <span className="muted">{num(count(k))} {t.nav.programs.toLowerCase()}</span>}
             </Link>
           ))}
         </div>
@@ -170,7 +287,7 @@ export function About() {
           <h2 className="h2">{t.about.milestonesTitle}</h2>
           <ol className="journey">
             {t.about.milestones.map(([d, e]) => (
-              <li key={d}><span className="journey-date">{d}</span><span>{e}</span></li>
+              <li key={d + e}><span className="journey-date">{d}</span><span>{e}</span></li>
             ))}
           </ol>
         </div>
@@ -191,90 +308,123 @@ export function About() {
 /* ---------- Programs ---------- */
 
 export function Programs() {
-  const { t, b } = useI18n();
+  const { t, lang } = useI18n();
   const [filter, setFilter] = useState<Kind | "all">("all");
-  const list = PROGRAMS.filter((p) => filter === "all" || p.kind === filter);
+  const programs = useLoad(() => api.programs("completed"));
+  const list = (programs.data ?? []).filter((p) => filter === "all" || p.kind === filter);
+  const kinds = (["flood", "winter", "ramadan", "other"] as Kind[]).filter((k) => programs.data?.some((p) => p.kind === k));
   return (
     <>
       <PageHead title={t.programs.title} lead={t.programs.lead} ghost="প্রোগ্রাম" />
       <section className="sec wrap">
-        <div className="chips" role="group">
-          {(["all", "flood", "winter", "ramadan"] as const).map((k) => (
-            <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-              {k === "all" ? t.programs.all : b(KIND_LABEL[k])}
-            </button>
-          ))}
-        </div>
-        <div className="pgrid">
-          {list.map((p) => <ProgramCard key={p.slug} p={p} />)}
-        </div>
+        <Status loading={programs.loading} error={programs.error} empty={!programs.data?.length} emptyText={t.common.noPrograms}>
+          {kinds.length > 1 && (
+            <div className="chips" role="group">
+              {(["all", ...kinds] as const).map((k) => (
+                <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                  {k === "all" ? t.programs.all : KIND_LABEL[k][lang]}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="pgrid">{list.map((p) => <ProgramCard key={p.slug} p={p} />)}</div>
+        </Status>
       </section>
     </>
   );
 }
 
 export function ProgramDetail({ slug }: { slug: string }) {
-  const { t, b, num, money } = useI18n();
-  const p = PROGRAMS.find((x) => x.slug === slug) ?? PROGRAMS[0];
-  const pct = Math.min(100, Math.round((p.raised / p.budget) * 100));
-  const total = EXPENSES.reduce((s, e) => s + e.amount, 0);
+  const { t, num, money, lang } = useI18n();
+  const res = useLoad(() => api.program(slug), [slug]);
+  const p = res.data?.program;
+  if (!res.loading && !res.error && !p) return <NotFound />;
+  if (!p) return <section className="sec wrap"><Status loading={res.loading} error={res.error}>{null}</Status></section>;
+  const expenses = res.data!.expenses;
+  const pct = p.budget_goal > 0 ? Math.min(100, Math.round((p.fund_raised / p.budget_goal) * 100)) : 0;
+  const total = expenses.reduce((s, e) => s + Number(e.amount), 0);
+  const story = paragraphs(pick(p, "description", lang));
   return (
     <>
       <section className="pd-hero">
         <div className="wrap">
-          <Link to="programs" className="crumb-link">{t.programs.back}</Link>
+          <Link to={p.type === "upcoming" ? "upcoming" : "programs"} className="crumb-link">{p.type === "upcoming" ? t.upcoming.title : t.programs.back}</Link>
           <div className="pd-grid">
-            <Cover kind={p.kind} className="pd-cover" />
+            <Cover kind={p.kind} className="pd-cover" src={p.cover_image} alt={pick(p, "title", lang)} />
             <div>
-              <span className="kicker">{b(KIND_LABEL[p.kind])}</span>
-              <h1 className="h1">{b(p.title)}</h1>
-              <p className="lead">{b(p.summary)}</p>
+              <span className="kicker">{KIND_LABEL[p.kind][lang]}</span>
+              <h1 className="h1">{pick(p, "title", lang)}</h1>
+              <p className="lead">{pick(p, "subtitle", lang)}</p>
               <dl className="facts">
-                <div><dt>{t.programs.facts.date}</dt><dd>{b(p.date)}</dd></div>
-                <div><dt>{t.programs.facts.place}</dt><dd>{b(p.place)}</dd></div>
-                <div><dt>{t.programs.facts.reached}</dt><dd>{num(p.reached)}</dd></div>
-                <div><dt>{t.programs.facts.volunteers}</dt><dd>{num(p.volunteers)}</dd></div>
+                {p.program_date && <div><dt>{t.programs.facts.date}</dt><dd>{fmtDate(p.program_date, lang, { day: "numeric", month: "long", year: "numeric" })}</dd></div>}
+                {p.location && <div><dt>{t.programs.facts.place}</dt><dd>{pick(p, "location", lang)}</dd></div>}
+                {p.people_reached > 0 && <div><dt>{t.programs.facts.reached}</dt><dd>{num(p.people_reached)}</dd></div>}
+                {p.volunteers_count > 0 && <div><dt>{t.programs.facts.volunteers}</dt><dd>{num(p.volunteers_count)}</dd></div>}
               </dl>
-              <div className="meter">
-                <div className="meter-top"><span>{t.programs.funding}</span><span>{money(p.raised)} {t.programs.raised} {money(p.budget)} {t.programs.goal}</span></div>
-                <div className="meter-bar"><span style={{ width: `${pct}%` }} /></div>
-              </div>
+              {p.budget_goal > 0 && (
+                <div className="meter">
+                  <div className="meter-top"><span>{t.programs.funding}</span><span>{money(p.fund_raised)} {t.programs.raised} {money(p.budget_goal)} {t.programs.goal}</span></div>
+                  <div className="meter-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${pct}%` }} /></div>
+                </div>
+              )}
+              {(p.facebook_url || p.instagram_url) && (
+                <div className="pf-links">
+                  {p.facebook_url && <a href={p.facebook_url} target="_blank" rel="noopener noreferrer">Facebook</a>}
+                  {p.instagram_url && <a href={p.instagram_url} target="_blank" rel="noopener noreferrer">Instagram</a>}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      <section className="sec wrap two">
-        <div className="prose">
-          <h2 className="h3">{t.programs.story}</h2>
-          {STORY[p.kind].map((s, i) => <p key={i}>{b(s)}</p>)}
-        </div>
-        <div>
-          <h2 className="h3">{t.programs.steps}</h2>
-          <ol className="steps">
-            {TIMELINE.map((s, i) => <li key={i}><span className="n">{num(i + 1)}</span>{b(s)}</li>)}
-          </ol>
-        </div>
-      </section>
+      {(story.length > 0 || p.timeline.length > 0) && (
+        <section className="sec wrap two">
+          {story.length > 0 && (
+            <div className="prose">
+              <h2 className="h3">{t.programs.story}</h2>
+              {story.map((s, i) => <p key={i}>{s}</p>)}
+            </div>
+          )}
+          {p.timeline.length > 0 && (
+            <div>
+              <h2 className="h3">{t.programs.steps}</h2>
+              <ol className="steps">
+                {p.timeline.map((s, i) => <li key={i}><span className="n">{num(i + 1)}</span>{(lang === "bn" && s.bn) || s.en || s.bn}</li>)}
+              </ol>
+            </div>
+          )}
+        </section>
+      )}
 
-      <section className="sec wrap">
-        <h2 className="h3">{t.programs.gallery}</h2>
-        <div className="gallery">
-          {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="ph"><span>{t.programs.photo} {num(i)}</span></div>)}
-        </div>
-      </section>
+      {p.gallery.length > 0 && (
+        <section className="sec wrap">
+          <h2 className="h3">{t.programs.gallery}</h2>
+          <div className="gallery">
+            {p.gallery.map((src, i) => <a key={i} href={src} target="_blank" rel="noopener noreferrer" className="ph"><img src={src} alt={`${t.programs.photo} ${num(i + 1)}`} loading="lazy" /></a>)}
+          </div>
+        </section>
+      )}
 
-      <section className="sec wrap">
-        <h2 className="h3">{t.programs.accounts}</h2>
-        <table className="tbl">
-          <thead><tr><th>{t.programs.item}</th><th className="r">{t.programs.amount}</th></tr></thead>
-          <tbody>
-            {EXPENSES.map((e) => <tr key={e.what.en}><td>{b(e.what)}</td><td className="r">{money(e.amount)}</td></tr>)}
-          </tbody>
-          <tfoot><tr><td>{t.programs.total}</td><td className="r">{money(total)}</td></tr></tfoot>
-        </table>
-        <p className="muted small">{t.programs.receipts}</p>
-      </section>
+      {expenses.length > 0 && (
+        <section className="sec wrap">
+          <h2 className="h3">{t.programs.accounts}</h2>
+          <table className="tbl">
+            <thead><tr><th>{t.programs.item}</th><th className="r">{t.programs.amount}</th></tr></thead>
+            <tbody>
+              {expenses.map((e) => (
+                <tr key={e.id}>
+                  <td>{pick(e, "title", lang)}{e.photo_url && <> <a className="receipt" href={e.photo_url} target="_blank" rel="noopener noreferrer">{lang === "bn" ? "রসিদ" : "Receipt"}</a></>}</td>
+                  <td className="r">{money(e.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr><td>{t.programs.total}</td><td className="r">{money(total)}</td></tr></tfoot>
+          </table>
+          <p className="muted small">{t.programs.receipts}</p>
+        </section>
+      )}
+      {p.type === "upcoming" && <VolunteerForm programs={[p]} />}
     </>
   );
 }
@@ -282,34 +432,41 @@ export function ProgramDetail({ slug }: { slug: string }) {
 /* ---------- Members ---------- */
 
 export function Members() {
-  const { t, b, lang } = useI18n();
-  const [lead, ...rest] = MEMBERS;
+  const { t, lang } = useI18n();
+  const members = useLoad(api.members);
+  const [lead, ...rest] = members.data ?? [];
   return (
     <>
       <PageHead title={t.members.title} lead={t.members.lead} ghost="সদস্য" />
       <section className="sec wrap">
-        <Link to={`member-${lead.slug}`} className="roster-lead">
-          <Frame alt={b(lead.name)} mono={lead.mono} className="frame-lead" />
-          <div className="roster-lead-copy">
-            <span className="role-bn" lang="bn">{lead.role.bn}</span>
-            <h2 className="roster-lead-name">{b(lead.name)}</h2>
-            <p className="roster-lead-role">{lang === "en" && b(lead.role)}<span className="idtext">{lead.id}</span></p>
-            <p className="lead">{b(lead.bio)}</p>
-            <span className="tlink">{t.members.open}</span>
-          </div>
-        </Link>
-        <ul className="roster">
-          {rest.map((m) => (
-            <li key={m.slug}>
-              <Link to={`member-${m.slug}`} className="rcard">
-                <Frame alt={b(m.name)} mono={m.mono} />
-                <span className="rcard-role-bn" lang="bn">{m.role.bn}</span>
-                <span className="rcard-name">{b(m.name)}</span>
-                <span className="rcard-role">{lang === "en" && b(m.role)}<span className="idtext">{m.id}</span></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <Status loading={members.loading} error={members.error} empty={!lead} emptyText={t.common.noMembers}>
+          {lead && (
+            <Link to={`member-${lead.slug}`} className="roster-lead">
+              <Frame src={lead.avatar_url ?? undefined} alt={pick(lead, "full_name", lang)} mono={monoFor(lead)} className="frame-lead" />
+              <div className="roster-lead-copy">
+                <span className="role-bn" lang="bn">{roleBn(lead)}</span>
+                <h2 className="roster-lead-name">{pick(lead, "full_name", lang)}</h2>
+                <p className="roster-lead-role">{lang === "en" && lead.position}<span className="idtext">{lead.member_id}</span></p>
+                {lead.bio && <p className="lead">{pick(lead, "bio", lang)}</p>}
+                <span className="tlink">{t.members.open}</span>
+              </div>
+            </Link>
+          )}
+          {rest.length > 0 && (
+            <ul className="roster">
+              {rest.map((m) => (
+                <li key={m.slug}>
+                  <Link to={`member-${m.slug}`} className="rcard">
+                    <Frame src={m.avatar_url ?? undefined} alt={pick(m, "full_name", lang)} mono={monoFor(m)} />
+                    <span className="rcard-role-bn" lang="bn">{roleBn(m)}</span>
+                    <span className="rcard-name">{pick(m, "full_name", lang)}</span>
+                    <span className="rcard-role">{lang === "en" && m.position}<span className="idtext">{m.member_id}</span></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Status>
         <p className="verify-cta"><Link to="verify" className="tlink">{t.members.verifyCta}</Link></p>
       </section>
     </>
@@ -317,50 +474,56 @@ export function Members() {
 }
 
 export function MemberDetail({ slug }: { slug: string }) {
-  const { t, b, num } = useI18n();
-  const m = MEMBERS.find((x) => x.slug === slug) ?? MEMBERS[0];
-  const duties = DUTIES[m.slug] ?? [];
+  const { t, num, lang } = useI18n();
+  const members = useLoad(api.members);
+  const m = members.data?.find((x) => x.slug === slug);
+  const duties = useLoad(() => (m ? api.duties(m.position) : Promise.resolve([])), [m?.position]);
+  if (!members.loading && !members.error && !m) return <NotFound />;
+  if (!m) return <section className="sec wrap"><Status loading={members.loading} error={members.error}>{null}</Status></section>;
+  const name = pick(m, "full_name", lang);
+  const since = fmtDate(m.membership_date, lang);
+  const links: [string, string][] = [
+    ["Facebook", m.facebook_url], ["Instagram", m.instagram_url], ["WhatsApp", m.whatsapp_url],
+    [t.members.call, m.phone ? `tel:${m.phone}` : ""], [lang === "bn" ? "ইমেইল" : "Email", m.public_email ? `mailto:${m.public_email}` : ""],
+  ];
   return (
     <>
-      <section className="pf-cover" style={{ backgroundImage: `url(${coverMember})` }}>
+      <section className="pf-cover" style={{ backgroundImage: `url(${m.landscape_image || coverMember})` }}>
         <div className="wrap"><Link to="members" className="crumb-link on-cover">{t.members.back}</Link></div>
       </section>
       <section className="wrap pf-head">
-        <Frame alt={b(m.name)} mono={m.mono} className="frame-profile" />
+        <Frame src={m.avatar_url ?? undefined} alt={name} mono={monoFor(m)} className="frame-profile" />
         <div className="pf-id">
           <span className="badge"><i aria-hidden="true" />{t.members.verified}</span>
-          <h1 className="pf-name">{b(m.name)}</h1>
-          <p className="pf-role"><span lang="bn" className="role-bn">{m.role.bn}</span><span>{m.role.en}</span></p>
+          <h1 className="pf-name">{name}</h1>
+          <p className="pf-role"><span lang="bn" className="role-bn">{roleBn(m)}</span><span>{m.position}</span></p>
           <div className="pf-links">
-            <a href="#contact">Facebook</a>
-            <a href="#contact">WhatsApp</a>
-            <a href="#contact">{t.members.call}</a>
+            {links.filter(([, u]) => u).map(([l, u]) => <a key={l} href={u} target={u.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{l}</a>)}
+            {m.phone && <span className="muted">{m.phone}</span>}
           </div>
         </div>
       </section>
       <section className="sec wrap pf-body">
         <div>
-          <h2 className="h3">{t.members.about}</h2>
-          <p className="lead">{b(m.bio)}</p>
-          {duties.length > 0 && (
+          {m.bio && (<><h2 className="h3">{t.members.about}</h2><p className="lead">{pick(m, "bio", lang)}</p></>)}
+          {(duties.data?.length ?? 0) > 0 && (
             <>
               <h2 className="h3 pf-sub">{t.members.duties}</h2>
               <ol className="duties">
-                {duties.map((d, i) => <li key={i}><span className="n">{num(i + 1)}</span>{b(d)}</li>)}
+                {duties.data!.map((d, i) => <li key={d.id}><span className="n">{num(i + 1)}</span>{pick(d, "title", lang)}</li>)}
               </ol>
             </>
           )}
           <dl className="info">
-            <div><dt>{t.members.info.role}</dt><dd>{b(m.role)}</dd></div>
-            <div><dt>{t.members.info.id}</dt><dd className="mono-id">{m.id}</dd></div>
-            <div><dt>{t.members.info.joined}</dt><dd>{b(m.joined)}</dd></div>
-            <div><dt>{t.members.info.blood}</dt><dd>{m.blood}</dd></div>
+            <div><dt>{t.members.info.role}</dt><dd>{lang === "bn" ? roleBn(m) : m.position}</dd></div>
+            {m.member_id && <div><dt>{t.members.info.id}</dt><dd className="mono-id">{m.member_id}</dd></div>}
+            {since && <div><dt>{t.members.info.joined}</dt><dd>{since}</dd></div>}
+            {m.blood_group && <div><dt>{t.members.info.blood}</dt><dd>{m.blood_group}</dd></div>}
           </dl>
         </div>
         <aside className="pf-side">
           <h2 className="h4">{t.members.card}</h2>
-          <MemberCard name={b(m.name)} role={b(m.role)} id={m.id} since={b(m.joined)} mono={m.mono} />
-          <p className="muted small">{t.members.share}</p>
+          <MemberCard name={name} role={lang === "bn" ? roleBn(m) : m.position} id={m.member_id ?? ""} since={since} mono={monoFor(m)} photo={m.avatar_url} />
         </aside>
       </section>
     </>
@@ -369,47 +532,60 @@ export function MemberDetail({ slug }: { slug: string }) {
 
 /* ---------- Upcoming ---------- */
 
+function VolunteerForm({ programs, picked }: { programs: Program[]; picked?: string }) {
+  const { t, lang } = useI18n();
+  const [sel, setSel] = useState(picked ?? programs[0]?.id ?? "");
+  useEffect(() => { if (picked) setSel(picked); }, [picked]);
+  const [v, setV] = useState({ name: "", phone: "", work_hours: "" });
+  const { state, submit } = useSubmit(() => api.volunteer({ program_id: DEMO ? null : sel || null, ...v }));
+  return (
+    <section className="sec wrap">
+      <form id="vform" className="form panel" onSubmit={submit}>
+        <h2 className="h3">{t.upcoming.formTitle}</h2>
+        <div className="form-grid">
+          {programs.length > 1 && (
+            <Field label={t.upcoming.program}>
+              <select value={sel} onChange={(e) => setSel(e.target.value)}>
+                {programs.map((u) => <option key={u.id} value={u.id}>{pick(u, "title", lang)}</option>)}
+              </select>
+            </Field>
+          )}
+          <Field label={t.upcoming.name}><input required maxLength={120} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
+          <Field label={t.upcoming.phone}><input required inputMode="tel" minLength={6} maxLength={20} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
+          <Field label={t.upcoming.hours}><input maxLength={60} value={v.work_hours} onChange={(e) => setV({ ...v, work_hours: e.target.value })} /></Field>
+        </div>
+        <SubmitRow state={state} label={t.upcoming.send} sentText={t.upcoming.sent} />
+      </form>
+    </section>
+  );
+}
+
 export function Upcoming() {
-  const { t, b, num } = useI18n();
-  const [pick, setPick] = useState(UPCOMING[0].slug);
-  const [sent, setSent] = useState(false);
-  const submit = (e: FormEvent) => { e.preventDefault(); setSent(true); };
+  const { t, lang, num } = useI18n();
+  const list = useLoad(() => api.programs("upcoming"));
+  const [picked, setPicked] = useState<string | undefined>();
   return (
     <>
       <PageHead title={t.upcoming.title} lead={t.upcoming.lead} ghost="আসছে" />
       <section className="sec wrap">
-        <ul className="ulist">
-          {UPCOMING.map((u) => (
-            <li key={u.slug} className="uitem">
-              <div className="datebox"><strong>{num(u.day)}</strong><span>{b(u.month)} {num(u.year)}</span></div>
-              <div>
-                <span className="kicker">{b(KIND_LABEL[u.kind])}</span>
-                <h2 className="h3">{b(u.title)}</h2>
-                <p>{b(u.body)}</p>
-                <p className="muted">{b(u.place)} — {num(u.needed)} {t.upcoming.needed}</p>
-              </div>
-              <a href="#upcoming" className="btn btn-gold" onClick={(e) => { e.preventDefault(); setPick(u.slug); document.getElementById("vform")?.scrollIntoView({ behavior: "smooth" }); }}>{t.upcoming.volunteer}</a>
-            </li>
-          ))}
-        </ul>
+        <Status loading={list.loading} error={list.error} empty={!list.data?.length} emptyText={t.common.noUpcoming}>
+          <ul className="ulist">
+            {list.data?.map((u) => (
+              <li key={u.id} className="uitem">
+                <DateBox iso={u.program_date} />
+                <div>
+                  <span className="kicker">{KIND_LABEL[u.kind][lang]}</span>
+                  <h2 className="h3"><Link to={`program-${u.slug}`}>{pick(u, "title", lang)}</Link></h2>
+                  <p>{pick(u, "subtitle", lang)}</p>
+                  <p className="muted">{pick(u, "location", lang)}{u.volunteers_needed > 0 && <> — {num(u.volunteers_needed)} {t.upcoming.needed}</>}</p>
+                </div>
+                <a href="#vform" className="btn btn-gold" onClick={(e) => { e.preventDefault(); setPicked(u.id); document.getElementById("vform")?.scrollIntoView({ behavior: "smooth" }); }}>{t.upcoming.volunteer}</a>
+              </li>
+            ))}
+          </ul>
+        </Status>
       </section>
-      <section className="sec wrap">
-        <form id="vform" className="form panel" onSubmit={submit}>
-          <h2 className="h3">{t.upcoming.formTitle}</h2>
-          <div className="form-grid">
-            <Field label={t.upcoming.program}>
-              <select value={pick} onChange={(e) => setPick(e.target.value)}>
-                {UPCOMING.map((u) => <option key={u.slug} value={u.slug}>{b(u.title)}</option>)}
-              </select>
-            </Field>
-            <Field label={t.upcoming.name}><input required /></Field>
-            <Field label={t.upcoming.phone}><input required inputMode="tel" /></Field>
-            <Field label={t.upcoming.hours}><input inputMode="numeric" /></Field>
-          </div>
-          <button className="btn btn-gold" type="submit">{t.upcoming.send}</button>
-          {sent && <Sent text={t.upcoming.sent} />}
-        </form>
-      </section>
+      {list.data && list.data.length > 0 && <VolunteerForm programs={list.data} picked={picked} />}
     </>
   );
 }
@@ -417,24 +593,52 @@ export function Upcoming() {
 /* ---------- Posts ---------- */
 
 export function Posts() {
-  const { t, b } = useI18n();
+  const { t, lang } = useI18n();
+  const posts = useLoad(api.posts);
   return (
     <>
       <PageHead title={t.posts.title} lead={t.posts.lead} ghost="খবর" />
       <section className="sec wrap">
-        <ul className="posts">
-          {POSTS.map((p) => (
-            <li key={p.title.en}>
-              <time>{b(p.date)}</time>
-              <div>
-                <h2 className="h3">{b(p.title)}</h2>
-                <p>{b(p.body)}</p>
-                <span className="post-links"><a href="#posts">{t.posts.fb}</a><a href="#posts">{t.posts.ig}</a></span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Status loading={posts.loading} error={posts.error} empty={!posts.data?.length} emptyText={t.common.noPosts}>
+          <ul className="posts">
+            {posts.data?.map((p) => (
+              <li key={p.id}>
+                <time dateTime={p.posted_at}>{fmtDate(p.posted_at, lang)}</time>
+                <div>
+                  <h2 className="h3">{pick(p, "title", lang)}</h2>
+                  {paragraphs(pick(p, "description", lang)).map((x, i) => <p key={i}>{x}</p>)}
+                  {p.image_url && <img className="post-img" src={p.image_url} alt="" loading="lazy" />}
+                  {(p.facebook_url || p.instagram_url) && (
+                    <span className="post-links">
+                      {p.facebook_url && <a href={p.facebook_url} target="_blank" rel="noopener noreferrer">{t.posts.fb}</a>}
+                      {p.instagram_url && <a href={p.instagram_url} target="_blank" rel="noopener noreferrer">{t.posts.ig}</a>}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Status>
       </section>
+    </>
+  );
+}
+
+/* ---------- Story ---------- */
+
+export function StoryPage({ id }: { id: string }) {
+  const { t, lang } = useI18n();
+  const s = useLoad(() => api.story(id), [id]);
+  if (!s.loading && !s.error && !s.data) return <NotFound />;
+  return (
+    <>
+      <PageHead title={s.data ? pick(s.data, "title", lang) : t.common.loading} lead={s.data ? pick(s.data, "subtitle", lang) : undefined} ghost="গল্প" crumb={<Link to="home" className="crumb-link">{t.common.backHome}</Link>} />
+      {s.data && (
+        <section className="sec wrap two">
+          <div className="prose">{paragraphs(pick(s.data, "description", lang)).map((p, i) => <p key={i}>{p}</p>)}</div>
+          {s.data.image_url && <img className="story-img" src={s.data.image_url} alt="" />}
+        </section>
+      )}
     </>
   );
 }
@@ -442,12 +646,15 @@ export function Posts() {
 /* ---------- Donate ---------- */
 
 export function Donate() {
-  const { t, b, num, money } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [amount, setAmount] = useState("500");
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(BKASH); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ }
+  const { t, num, money, lang, settings } = useI18n();
+  const donors = useLoad(api.donors);
+  const spend = useLoad(api.fundExpenses);
+  const [copied, setCopied] = useState("");
+  const [v, setV] = useState({ amount: "500", transaction_id: "", phone: "", donor_name: "" });
+  const { state, submit } = useSubmit(() => api.donate({ ...v, amount: Number(v.amount) }));
+  const numbers = ([["bKash", settings.bkash], ["Nagad", settings.nagad], ["Rocket", settings.rocket]] as const).filter(([, n]) => n);
+  const copy = async (n: string) => {
+    try { await navigator.clipboard.writeText(n); setCopied(n); setTimeout(() => setCopied(""), 1800); } catch { /* blocked */ }
   };
   return (
     <>
@@ -459,45 +666,54 @@ export function Donate() {
           <ol className="steps">
             {t.donate.steps.map((s, i) => <li key={i}><span className="n">{num(i + 1)}</span>{s}</li>)}
           </ol>
-          <div className="bkash">
-            <div>
-              <span className="lbl">{t.donate.number}</span>
-              <strong className="bkash-no">{BKASH}</strong>
-              <button className="btn btn-line btn-sm" onClick={copy}>{copied ? t.donate.copied : t.donate.copy}</button>
+          {(numbers.length > 0 || settings.qr_image) && (
+            <div className="bkash">
+              <div className="bkash-numbers">
+                {numbers.map(([label, n]) => (
+                  <div key={label}>
+                    <span className="lbl">{label}</span>
+                    <strong className="bkash-no">{n}</strong>
+                    <button className="btn btn-line btn-sm" onClick={() => copy(n)}>{copied === n ? t.donate.copied : t.donate.copy}</button>
+                  </div>
+                ))}
+              </div>
+              {settings.qr_image ? <img className="qr-img" src={settings.qr_image} alt={t.donate.qr} /> : <div className="qr"><span>{t.donate.qr}</span></div>}
             </div>
-            <div className="qr"><span>{t.donate.qr}</span></div>
-          </div>
-          <form className="form panel" onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
+          )}
+          <form className="form panel" onSubmit={submit}>
             <h2 className="h3">{t.donate.form}</h2>
             <div className="amounts" role="group">
               {["200", "500", "1000", "2000"].map((a) => (
-                <button type="button" key={a} aria-pressed={amount === a} onClick={() => setAmount(a)}>{money(Number(a))}</button>
+                <button type="button" key={a} aria-pressed={v.amount === a} onClick={() => setV({ ...v, amount: a })}>{money(Number(a))}</button>
               ))}
             </div>
             <div className="form-grid">
-              <Field label={t.donate.amount}><input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" required /></Field>
-              <Field label={t.donate.trx}><input required autoCapitalize="characters" /></Field>
-              <Field label={t.donate.phone}><input required inputMode="tel" /></Field>
-              <Field label={t.donate.name}><input /></Field>
+              <Field label={t.donate.amount}><input value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value.replace(/[^\d]/g, "") })} inputMode="numeric" required /></Field>
+              <Field label={t.donate.trx}><input required minLength={4} maxLength={40} autoCapitalize="characters" value={v.transaction_id} onChange={(e) => setV({ ...v, transaction_id: e.target.value.trim() })} /></Field>
+              <Field label={t.donate.phone}><input required inputMode="tel" minLength={6} maxLength={20} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
+              <Field label={t.donate.name}><input maxLength={120} value={v.donor_name} onChange={(e) => setV({ ...v, donor_name: e.target.value })} /></Field>
             </div>
-            <button className="btn btn-gold" type="submit">{t.donate.submit}</button>
-            {sent && <Sent text={t.donate.submitted} />}
+            <SubmitRow state={state} label={t.donate.submit} sentText={t.donate.submitted} />
           </form>
         </div>
         <aside className="donate-side">
-          <div className="panel">
-            <h2 className="h4">{t.donate.recent}</h2>
-            <ul className="rows">
-              {DONORS.map((d, i) => <li key={i}><span>{b(d.name)}<small>{b(d.when)}</small></span><strong>{money(d.amount)}</strong></li>)}
-            </ul>
-          </div>
-          <div className="panel">
-            <h2 className="h4">{t.donate.where}</h2>
-            <ul className="rows">
-              {EXPENSES.slice(0, 3).map((e) => <li key={e.what.en}><span>{b(e.what)}</span><strong>{money(e.amount)}</strong></li>)}
-            </ul>
-            <Link to={`program-${PROGRAMS[0].slug}`} className="tlink">{b(PROGRAMS[0].title)}</Link>
-          </div>
+          {(donors.data?.length ?? 0) > 0 && (
+            <div className="panel">
+              <h2 className="h4">{t.donate.recent}</h2>
+              <ul className="rows">
+                {donors.data!.map((d, i) => <li key={i}><span>{d.donor_name}<small>{relTime(d.approved_at, lang)}</small></span><strong>{money(Number(d.amount))}</strong></li>)}
+              </ul>
+            </div>
+          )}
+          {(spend.data?.length ?? 0) > 0 && (
+            <div className="panel">
+              <h2 className="h4">{t.donate.where}</h2>
+              <ul className="rows">
+                {spend.data!.map((e) => <li key={e.id}><span>{pick(e, "name", lang)}<small>{fmtDate(e.expense_date, lang)}</small></span><strong>{money(Number(e.amount))}</strong></li>)}
+              </ul>
+              <Link to="programs" className="tlink">{t.home.allPrograms}</Link>
+            </div>
+          )}
         </aside>
       </section>
     </>
@@ -507,8 +723,17 @@ export function Donate() {
 /* ---------- Contact ---------- */
 
 export function Contact() {
-  const { t } = useI18n();
-  const [sent, setSent] = useState(false);
+  const { t, settings } = useI18n();
+  const [v, setV] = useState({ name: "", phone: "", email: "", subject: "", message: "" });
+  const { state, submit } = useSubmit(() => api.contact(v));
+  const channels: [string, string, string][] = [
+    ["Phone", settings.phone, settings.phone ? `tel:${settings.phone}` : ""],
+    ["Email", settings.email, settings.email ? `mailto:${settings.email}` : ""],
+    ["Facebook", settings.facebook ? "Facebook" : "", settings.facebook],
+    ["WhatsApp", settings.whatsapp ? "WhatsApp" : "", settings.whatsapp],
+    ["YouTube", settings.youtube ? "YouTube" : "", settings.youtube],
+    ["Address", settings.address, ""],
+  ];
   return (
     <>
       <PageHead title={t.contact.title} lead={t.contact.lead} ghost="যোগাযোগ" />
@@ -516,23 +741,21 @@ export function Contact() {
         <div>
           <h2 className="h3">{t.contact.channels}</h2>
           <ul className="channels">
-            <li><span>Phone</span><strong>01XXXXXXXXX</strong></li>
-            <li><span>Email</span><strong>info@juktoborno.org</strong></li>
-            <li><span>Facebook</span><a href="#contact">facebook.com/juktoborno</a></li>
-            <li><span>WhatsApp</span><a href="#contact">01XXXXXXXXX</a></li>
+            {channels.filter(([, text]) => text).map(([label, text, href]) => (
+              <li key={label}><span>{label}</span>{href ? <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{text}</a> : <strong>{text}</strong>}</li>
+            ))}
           </ul>
-          <div className="ph map"><span>{t.contact.map}</span></div>
+          {settings.map_embed && !DEMO && <iframe className="map" title={t.contact.map} src={settings.map_embed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
         </div>
-        <form className="form panel" onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
+        <form className="form panel" onSubmit={submit}>
           <h2 className="h3">{t.contact.form}</h2>
           <div className="form-grid">
-            <Field label={t.contact.name}><input required /></Field>
-            <Field label={t.contact.phone}><input inputMode="tel" /></Field>
+            <Field label={t.contact.name}><input required maxLength={120} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
+            <Field label={t.contact.phone}><input inputMode="tel" maxLength={20} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
           </div>
-          <Field label={t.contact.subject}><input /></Field>
-          <Field label={t.contact.message}><textarea rows={5} required /></Field>
-          <button className="btn btn-gold" type="submit">{t.contact.send}</button>
-          {sent && <Sent text={t.contact.sent} />}
+          <Field label={t.contact.subject}><input maxLength={200} value={v.subject} onChange={(e) => setV({ ...v, subject: e.target.value })} /></Field>
+          <Field label={t.contact.message}><textarea rows={5} required maxLength={5000} value={v.message} onChange={(e) => setV({ ...v, message: e.target.value })} /></Field>
+          <SubmitRow state={state} label={t.contact.send} sentText={t.contact.sent} />
         </form>
       </section>
     </>
@@ -542,29 +765,33 @@ export function Contact() {
 /* ---------- Verify ---------- */
 
 export function Verify() {
-  const { t, b } = useI18n();
-  const [q, setQ] = useState("");
-  const [res, setRes] = useState<null | "none" | (typeof MEMBERS)[number]>(null);
-  const run = (e: FormEvent) => {
-    e.preventDefault();
-    const m = MEMBERS.find((x) => x.id === q.trim().toUpperCase());
-    setRes(m ?? "none");
+  const { t, lang } = useI18n();
+  const [q, setQ] = useState(() => new URLSearchParams(location.search).get("id") ?? "");
+  const [res, setRes] = useState<null | "none" | Member>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!q.trim()) return;
+    setBusy(true);
+    try { setRes((await api.verify(q)) ?? "none"); } catch { setRes("none"); } finally { setBusy(false); }
   };
+  // Links like /verify?id=JBOPM01 (from the member card QR) verify straight away
+  useEffect(() => { if (q) void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <PageHead title={t.verify.title} lead={t.verify.lead} ghost="যাচাই" />
       <section className="sec wrap narrow">
         <form className="vsearch" onSubmit={run}>
           <label htmlFor="vid" className="sr-only">{t.verify.placeholder}</label>
-          <input id="vid" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.verify.placeholder} autoCapitalize="characters" />
-          <button className="btn btn-gold" type="submit">{t.verify.btn}</button>
+          <input id="vid" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.verify.placeholder} autoCapitalize="characters" maxLength={20} />
+          <button className="btn btn-gold" type="submit" disabled={busy}>{busy ? t.common.loading : t.verify.btn}</button>
         </form>
         {res === "none" && <p className="notice bad" role="status">{t.verify.notFound}</p>}
         {res && res !== "none" && (
           <div className="vresult" role="status">
             <p className="notice good">{t.verify.found}</p>
             <Link to={`member-${res.slug}`} className="vcard-link">
-              <MemberCard name={b(res.name)} role={b(res.role)} id={res.id} since={b(res.joined)} mono={res.mono} />
+              <MemberCard name={pick(res, "full_name", lang)} role={lang === "bn" ? roleBn(res) : res.position} id={res.member_id ?? ""} since={fmtDate(res.membership_date, lang)} mono={monoFor(res)} photo={res.avatar_url} />
             </Link>
           </div>
         )}
@@ -577,19 +804,20 @@ export function Verify() {
 
 export function Join() {
   const { t } = useI18n();
+  const [v, setV] = useState({ name: "", phone: "", email: "", area: "", hours_per_week: "", why: "" });
   const [picked, setPicked] = useState<string[]>([]);
-  const [sent, setSent] = useState(false);
+  const { state, submit } = useSubmit(() => api.join({ ...v, interests: picked }));
   const toggle = (r: string) => setPicked((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]));
   return (
     <>
       <PageHead title={t.join.title} lead={t.join.lead} ghost="যোগ দিন" />
       <section className="sec wrap narrow">
-        <form className="form panel" onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
+        <form className="form panel" onSubmit={submit}>
           <div className="form-grid">
-            <Field label={t.join.name}><input required /></Field>
-            <Field label={t.join.phone}><input required inputMode="tel" /></Field>
-            <Field label={t.join.email}><input type="email" /></Field>
-            <Field label={t.join.area}><input /></Field>
+            <Field label={t.join.name}><input required maxLength={120} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
+            <Field label={t.join.phone}><input required inputMode="tel" minLength={6} maxLength={20} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
+            <Field label={t.join.email}><input type="email" maxLength={200} value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
+            <Field label={t.join.area}><input maxLength={200} value={v.area} onChange={(e) => setV({ ...v, area: e.target.value })} /></Field>
           </div>
           <fieldset className="pick">
             <legend>{t.join.interests}</legend>
@@ -600,32 +828,102 @@ export function Join() {
             </div>
           </fieldset>
           <div className="form-grid">
-            <Field label={t.join.hours}><input inputMode="numeric" /></Field>
+            <Field label={t.join.hours}><input inputMode="numeric" maxLength={20} value={v.hours_per_week} onChange={(e) => setV({ ...v, hours_per_week: e.target.value })} /></Field>
           </div>
-          <Field label={t.join.why}><textarea rows={4} /></Field>
-          <button className="btn btn-gold" type="submit">{t.join.send}</button>
-          {sent && <Sent text={t.join.sent} />}
+          <Field label={t.join.why}><textarea rows={4} maxLength={3000} value={v.why} onChange={(e) => setV({ ...v, why: e.target.value })} /></Field>
+          <SubmitRow state={state} label={t.join.send} sentText={t.join.sent} />
         </form>
       </section>
     </>
   );
 }
 
-/* ---------- Login ---------- */
+/* ---------- Login / sign up ---------- */
+
+const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export function Login() {
   const { t } = useI18n();
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [v, setV] = useState({ email: "", password: "", full_name: "", phone: "", blood_group: "" });
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [session, setSession] = useState<{ email: string; pending: boolean } | null>(null);
+
+  const loadSession = async () => {
+    if (DEMO) return;
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) { setSession(null); return; }
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
+    setSession({ email: data.user.email ?? "", pending: !roles?.length || roles.every((r) => r.role === "pending") });
+  };
+  useEffect(() => { void loadSession(); }, []);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (DEMO) return;
+    setBusy(true); setMsg(null);
+    if (mode === "login") {
+      const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password });
+      if (error) setMsg({ ok: false, text: t.login.wrong }); else await loadSession();
+    } else {
+      const { error } = await supabase.auth.signUp({
+        email: v.email, password: v.password,
+        options: { data: { full_name: v.full_name, phone: v.phone, blood_group: v.blood_group }, emailRedirectTo: location.origin + "/login" },
+      });
+      setMsg(error ? { ok: false, text: error.message } : { ok: true, text: t.login.created });
+    }
+    setBusy(false);
+  };
+  const reset = async () => {
+    if (DEMO || !v.email) return;
+    await supabase.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + "/login" });
+    setMsg({ ok: true, text: t.login.resetSent });
+  };
+
   return (
     <>
-      <PageHead title={t.login.title} lead={t.login.lead} ghost="প্রবেশ" />
+      <PageHead title={mode === "login" ? t.login.title : t.login.signup} lead={t.login.lead} ghost="প্রবেশ" />
       <section className="sec wrap narrow">
-        <form className="form panel login" onSubmit={(e) => e.preventDefault()}>
-          <Field label={t.login.email}><input type="email" autoComplete="email" /></Field>
-          <Field label={t.login.password}><input type="password" autoComplete="current-password" /></Field>
-          <button className="btn btn-gold" type="submit">{t.login.btn}</button>
-          <div className="login-links"><a href="#login">{t.login.forgot}</a><Link to="join">{t.login.signup}</Link></div>
-        </form>
+        {session ? (
+          <div className="panel login">
+            <p>{t.login.signedIn} <strong>{session.email}</strong></p>
+            {session.pending && <p className="notice">{t.login.pending}</p>}
+            <p className="muted">{t.login.app}</p>
+            <button className="btn btn-line" onClick={async () => { await supabase.auth.signOut(); setSession(null); }}>{t.login.signOut}</button>
+          </div>
+        ) : (
+          <form className="form panel login" onSubmit={submit}>
+            {mode === "signup" && (
+              <>
+                <Field label={t.login.name}><input required maxLength={120} value={v.full_name} onChange={(e) => setV({ ...v, full_name: e.target.value })} /></Field>
+                <Field label={t.login.phone}><input required inputMode="tel" maxLength={20} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
+                <Field label={t.login.blood}>
+                  <select value={v.blood_group} onChange={(e) => setV({ ...v, blood_group: e.target.value })}>
+                    <option value="">—</option>
+                    {BLOOD.map((b) => <option key={b}>{b}</option>)}
+                  </select>
+                </Field>
+              </>
+            )}
+            <Field label={t.login.email}><input type="email" required autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
+            <Field label={t.login.password}><input type="password" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} /></Field>
+            <button className="btn btn-gold" type="submit" disabled={busy}>{busy ? t.common.loading : mode === "login" ? t.login.btn : t.login.create}</button>
+            {msg && <p className={`notice ${msg.ok ? "good" : "bad"}`} role="status">{msg.text}</p>}
+            <div className="login-links">
+              {mode === "login" && <button type="button" className="linkbtn" onClick={reset}>{t.login.forgot}</button>}
+              <button type="button" className="linkbtn" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMsg(null); }}>{mode === "login" ? t.login.signup : t.login.haveAccount}</button>
+            </div>
+          </form>
+        )}
       </section>
     </>
   );
+}
+
+/* ---------- Not found ---------- */
+
+export function NotFound() {
+  const { t } = useI18n();
+  return <PageHead title="404" lead={t.common.notFound} ghost="?" crumb={<Link to="home" className="crumb-link">{t.common.backHome}</Link>} />;
 }

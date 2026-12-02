@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Bi } from "./data";
+import { toBnDigits } from "./lib/format";
+import { api } from "./lib/api";
+type Bi = { en: string; bn: string };
 
 export type Lang = "en" | "bn";
 
 const en = {
   sample: "Design sample. Photos, names and numbers are placeholders until your real data is loaded.",
+  common: { loading: "Loading…", error: "Could not load this right now. Check your connection and try again.", retry: "Try again", noPrograms: "No programs have been published yet.", noUpcoming: "No upcoming programs right now. Check back soon.", noMembers: "Member profiles will appear here soon.", noPosts: "No updates yet.", notFound: "This page does not exist.", backHome: "Back to home", stories: "Stories", sending: "Sending…", failed: "Could not send. Check the details and try again." },
   org: "Jukto Borno Organization",
   nav: { home: "Home", about: "About", programs: "Programs", members: "Principal members", upcoming: "Upcoming", posts: "Updates", donate: "Donate", contact: "Contact", verify: "Verify a member", join: "Join us", login: "Member login", menu: "Menu", close: "Close" },
   home: {
@@ -159,7 +162,7 @@ const en = {
     send: "Send application",
     sent: "Application sent. An admin will review it and contact you.",
   },
-  login: { title: "Member login", lead: "For principal members and team. Your account is activated after an admin approves it.", email: "Email", password: "Password", btn: "Log in", forgot: "Forgot password?", signup: "Create an account" },
+  login: { title: "Member login", lead: "For principal members and team. Your account is activated after an admin approves it.", email: "Email", password: "Password", btn: "Log in", forgot: "Forgot password?", signup: "Create an account", haveAccount: "Already have an account? Log in", name: "Full name", phone: "Phone number", blood: "Blood group", create: "Create account", created: "Account created. Check your email to confirm it, then an admin will approve your membership.", wrong: "Email or password is incorrect.", resetSent: "If this email has an account, a reset link is on its way.", signedIn: "You are logged in as", pending: "Your account is waiting for admin approval.", app: "The member app with your dashboard, tasks and chat is coming next.", signOut: "Log out" },
   footer: { tagline: "A volunteer humanitarian organization in Bangladesh, since 1 September 2024.", explore: "Explore", get: "Get involved", lang: "Language" },
 };
 
@@ -167,6 +170,7 @@ type Dict = typeof en;
 
 const bn: Dict = {
   sample: "ডিজাইন নমুনা। আসল তথ্য না দেওয়া পর্যন্ত ছবি, নাম আর সংখ্যাগুলো বসানো আছে।",
+  common: { loading: "লোড হচ্ছে…", error: "এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", retry: "আবার চেষ্টা করুন", noPrograms: "এখনো কোনো প্রোগ্রাম প্রকাশ করা হয়নি।", noUpcoming: "এই মুহূর্তে কোনো আসন্ন প্রোগ্রাম নেই। কিছুদিন পর আবার দেখুন।", noMembers: "সদস্যদের প্রোফাইল শিগগিরই এখানে আসবে।", noPosts: "এখনো কোনো আপডেট নেই।", notFound: "এই পেজটি নেই।", backHome: "হোমে ফিরুন", stories: "গল্প", sending: "পাঠানো হচ্ছে…", failed: "পাঠানো যায়নি। তথ্যগুলো দেখে আবার চেষ্টা করুন।" },
   org: "যুক্তবর্ণ সংঘ",
   nav: { home: "হোম", about: "আমাদের কথা", programs: "প্রোগ্রাম", members: "প্রিন্সিপাল মেম্বার", upcoming: "আসন্ন", posts: "আপডেট", donate: "দান করুন", contact: "যোগাযোগ", verify: "সদস্য যাচাই", join: "যোগ দিন", login: "মেম্বার লগইন", menu: "মেনু", close: "বন্ধ" },
   home: {
@@ -321,20 +325,39 @@ const bn: Dict = {
     send: "আবেদন পাঠান",
     sent: "আবেদন পাঠানো হয়েছে। একজন অ্যাডমিন দেখে আপনার সাথে যোগাযোগ করবেন।",
   },
-  login: { title: "মেম্বার লগইন", lead: "প্রিন্সিপাল মেম্বার আর টিমের জন্য। অ্যাডমিন অনুমোদন দিলে অ্যাকাউন্ট চালু হবে।", email: "ইমেইল", password: "পাসওয়ার্ড", btn: "লগইন", forgot: "পাসওয়ার্ড ভুলে গেছেন?", signup: "অ্যাকাউন্ট খুলুন" },
+  login: { title: "মেম্বার লগইন", lead: "প্রিন্সিপাল মেম্বার আর টিমের জন্য। অ্যাডমিন অনুমোদন দিলে অ্যাকাউন্ট চালু হবে।", email: "ইমেইল", password: "পাসওয়ার্ড", btn: "লগইন", forgot: "পাসওয়ার্ড ভুলে গেছেন?", signup: "অ্যাকাউন্ট খুলুন", haveAccount: "অ্যাকাউন্ট আছে? লগইন করুন", name: "পুরো নাম", phone: "ফোন নাম্বার", blood: "রক্তের গ্রুপ", create: "অ্যাকাউন্ট খুলুন", created: "অ্যাকাউন্ট খোলা হয়েছে। ইমেইল থেকে নিশ্চিত করুন, তারপর অ্যাডমিন আপনার সদস্যপদ অনুমোদন করবেন।", wrong: "ইমেইল বা পাসওয়ার্ড ভুল।", resetSent: "এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে।", signedIn: "আপনি লগইন করেছেন:", pending: "আপনার অ্যাকাউন্ট অ্যাডমিনের অনুমোদনের অপেক্ষায়।", app: "আপনার ড্যাশবোর্ড, টাস্ক আর চ্যাটসহ মেম্বার অ্যাপ আসছে।", signOut: "লগআউট" },
   footer: { tagline: "বাংলাদেশের একটি স্বেচ্ছাসেবী মানবিক সংগঠন, ১ সেপ্টেম্বর ২০২৪ থেকে।", explore: "ঘুরে দেখুন", get: "যুক্ত হোন", lang: "ভাষা" },
 };
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-export function toBnDigits(v: string | number) {
-  return String(v).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
-}
+export { toBnDigits };
 
-const dicts: Record<Lang, Dict> = { en, bn };
+/** Global settings editable from the admin app (same in both languages). */
+export const defaultSettings = {
+  bkash: "", nagad: "", rocket: "", qr_image: "", phone: "", email: "", address: "", map_embed: "",
+  facebook: "", instagram: "", youtube: "", whatsapp: "", linkedin: "",
+  fund_manual: "", fund_manual_balance: "", fund_manual_received: "", fund_manual_spent: "",
+};
+export type Settings = typeof defaultSettings;
+
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function setPath(obj: any, path: string[], value: string) {
+  let o = obj;
+  for (let i = 0; i < path.length - 1; i++) {
+    if (o[path[i]] == null || typeof o[path[i]] !== "object") return;
+    o = o[path[i]];
+  }
+  const last = path[path.length - 1];
+  if (!(last in o)) return;
+  if (Array.isArray(o[last])) {
+    try { const v = JSON.parse(value); if (Array.isArray(v)) o[last] = v; } catch { /* ignore bad list */ }
+  } else if (typeof o[last] === "string") o[last] = value;
+}
 
 interface Ctx {
   lang: Lang;
   t: Dict;
+  settings: Settings;
   setLang: (l: Lang) => void;
   num: (v: string | number) => string;
   money: (n: number) => string;
@@ -352,6 +375,22 @@ function readStoredLang(): Lang {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(readStoredLang);
+  const [merged, setMerged] = useState<{ en: Dict; bn: Dict; settings: Settings }>({ en, bn, settings: defaultSettings });
+  useEffect(() => {
+    api.content().then((rows) => {
+      const e = structuredClone(en), b2 = structuredClone(bn), st = { ...defaultSettings };
+      for (const r of rows) {
+        const path = r.key.split(".");
+        if (path[0] === "settings") {
+          if (path[1] in st && r.en) st[path[1] as keyof Settings] = r.en;
+          continue;
+        }
+        if (r.en) setPath(e, path, r.en);
+        if (r.bn || r.en) setPath(b2, path, r.bn || r.en);
+      }
+      setMerged({ en: e, bn: b2, settings: st });
+    }).catch(() => { /* keep built-in text */ });
+  }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -360,10 +399,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem("jb-lang", l); } catch { /* storage unavailable */ }
   };
   const num = (v: string | number) => (lang === "bn" ? toBnDigits(v) : String(v));
-  const money = (n: number) => "৳ " + num(n.toLocaleString("en-IN"));
+  const money = (n: number) => "৳ " + num(Math.round(n).toLocaleString("en-IN"));
   const b = (v: Bi) => v[lang];
-  return <I18nContext.Provider value={{ lang, t: dicts[lang], setLang, num, money, b }}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={{ lang, t: merged[lang], settings: merged.settings, setLang, num, money, b }}>{children}</I18nContext.Provider>;
 }
+
+/** Built-in English and Bangla text: the admin app lists these keys and saves overrides to site_content. */
+export const defaultText = { en, bn };
 
 export function useI18n() {
   const ctx = useContext(I18nContext);

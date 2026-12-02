@@ -5,13 +5,22 @@ Website and member/admin app for Jukto Borno Organization, a volunteer humanitar
 ## Structure
 
 - `web/` — public website (React + TypeScript + Vite). Dark theme only, English by default with a Bangla switch.
-- `supabase/` — database schema and policies (coming next).
+- `supabase/` — database schema, policies and the Telegram payment function (see `supabase/README.md`).
 - Member/admin app — coming after the website design is approved. It will have both light and dark mode.
 
-## Status
+## How content works
 
-Design stage. The website currently runs on sample content in `web/src/data.ts` and `web/src/i18n.tsx`.
-Next, every text, image and section will be loaded from the database so admins can edit them from the admin panel.
+- Programs, members, posts, stories, fund numbers and duties come from the database.
+- Every text on the site has a built-in English and Bangla version (`web/src/i18n.tsx`). Admins override any of them
+  from the admin app; overrides are stored in the `site_content` table (key like `home.title`).
+- Settings such as bKash number, QR image, phone, email and social links are `site_content` keys starting with `settings.`.
+
+## Builds
+
+- `npm run build` — live site (reads `web/.env`).
+- `npm run build:demo` — design preview with sample content (`VITE_DEMO=1`).
+
+Hosting needs SPA fallback; `public/_redirects` (Cloudflare Pages / Netlify) and `vercel.json` are included.
 
 ## Run locally
 

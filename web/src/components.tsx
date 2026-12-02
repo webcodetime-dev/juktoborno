@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
-import { KIND_WORD, type Kind } from "./data";
+import { DEMO } from "./lib/supabase";
+import type { Kind } from "./lib/types";
+
+export const KIND_WORD: Record<Kind, string> = { winter: "শীত", flood: "বন্যা", ramadan: "রমজান", other: "সেবা" };
 import logoSmall from "./assets/logo-small.webp";
 
 export function Header({ page }: { page: string }) {
@@ -24,7 +27,7 @@ export function Header({ page }: { page: string }) {
   const isActive = (k: string) => page === k || (k === "programs" && page === "program") || (k === "members" && page === "member");
   return (
     <header className="hdr">
-      <p className="sample">{t.sample}</p>
+      {DEMO && <p className="sample">{t.sample}</p>}
       <div className="util wrap">
         {util.map(([k, l]) => (
           <Link key={k} to={k} className={isActive(k) ? "on" : ""}>{l}</Link>
@@ -74,7 +77,7 @@ export function LangSwitch() {
 }
 
 export function Footer() {
-  const { t, num } = useI18n();
+  const { t, num, settings } = useI18n();
   return (
     <footer className="ftr">
       <div className="wrap ftr-grid">
@@ -102,9 +105,9 @@ export function Footer() {
           <h4>{t.footer.lang}</h4>
           <LangSwitch />
           <ul className="ftr-social">
-            <li><a href="#contact">Facebook</a></li>
-            <li><a href="#contact">YouTube</a></li>
-            <li><a href="#contact">WhatsApp</a></li>
+            {([["Facebook", settings.facebook], ["Instagram", settings.instagram], ["YouTube", settings.youtube], ["WhatsApp", settings.whatsapp], ["LinkedIn", settings.linkedin]] as const)
+              .filter(([, u]) => u)
+              .map(([l, u]) => <li key={l}><a href={u} target="_blank" rel="noopener noreferrer">{l}</a></li>)}
           </ul>
         </div>
       </div>
@@ -126,10 +129,10 @@ export function PageHead({ title, lead, ghost, crumb }: { title: string; lead?: 
   );
 }
 
-export function Cover({ kind, className = "", label }: { kind: Kind; className?: string; label?: string }) {
+export function Cover({ kind, className = "", label, src, alt }: { kind: Kind; className?: string; label?: string; src?: string | null; alt?: string }) {
   return (
-    <div className={`cover cover-${kind} ${className}`} role="img" aria-label={label ?? KIND_WORD[kind]}>
-      <span className="cover-word" lang="bn" aria-hidden="true">{KIND_WORD[kind]}</span>
+    <div className={`cover cover-${kind} ${src ? "cover-photo" : ""} ${className}`} role="img" aria-label={alt ?? label ?? KIND_WORD[kind]}>
+      {src ? <img src={src} alt="" loading="lazy" /> : <span className="cover-word" lang="bn" aria-hidden="true">{KIND_WORD[kind]}</span>}
       {label && <span className="cover-label">{label}</span>}
     </div>
   );
@@ -184,7 +187,7 @@ export function Frame({ src, alt, mono, className = "" }: { src?: string; alt: s
   );
 }
 
-export function MemberCard({ name, role, id, since, mono }: { name: string; role: string; id: string; since: string; mono: string }) {
+export function MemberCard({ name, role, id, since, mono, photo }: { name: string; role: string; id: string; since: string; mono: string; photo?: string | null }) {
   const { t } = useI18n();
   return (
     <div className="idcard" aria-label={`${t.members.card}: ${name}, ${id}`}>
@@ -196,7 +199,7 @@ export function MemberCard({ name, role, id, since, mono }: { name: string; role
         </span>
       </div>
       <div className="idcard-mid">
-        <Frame alt={name} mono={mono} className="idcard-photo" />
+        <Frame src={photo ?? undefined} alt={name} mono={mono} className="idcard-photo" />
         <div>
           <span className="idcard-name">{name}</span>
           <span className="idcard-role">{role}</span>
@@ -204,7 +207,7 @@ export function MemberCard({ name, role, id, since, mono }: { name: string; role
         </div>
       </div>
       <div className="idcard-foot">
-        <span>{t.members.since} {since}</span>
+        <span>{since && <>{t.members.since} {since}</>}</span>
         <span className="idcard-qr" aria-hidden="true" />
       </div>
     </div>

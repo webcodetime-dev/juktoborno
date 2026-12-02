@@ -1,6 +1,6 @@
 import { Footer, Header } from "./components";
 import { useRoute } from "./router";
-import { About, Contact, Donate, Home, Join, Login, MemberDetail, Members, Posts, ProgramDetail, Programs, Upcoming, Verify } from "./pages";
+import { About, Contact, Donate, Home, Join, Login, MemberDetail, Members, NotFound, Posts, ProgramDetail, Programs, StoryPage, Upcoming, Verify } from "./pages";
 
 export default function App() {
   const { page, slug } = useRoute();
@@ -18,7 +18,9 @@ export default function App() {
     case "verify": view = <Verify />; break;
     case "join": view = <Join />; break;
     case "login": view = <Login />; break;
-    default: view = <Home />;
+    case "story": view = <StoryPage id={slug} />; break;
+    case "home": view = <Home />; break;
+    default: view = <NotFound />;
   }
   return (
     <>
