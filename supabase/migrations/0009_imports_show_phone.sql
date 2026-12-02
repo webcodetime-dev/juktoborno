@@ -1,0 +1,5 @@
+-- 0009: imported members can show their phone publicly (show_phone in member_imports.data),
+-- and the setting carries over to the profile when they sign up.
+-- get_public_members(): imported rows return data->>'phone' when data->>'show_phone' is true.
+-- _claim_member_import(): also copies show_phone.
+-- (Applied to the live database together with the full function bodies from 0008, plus these two changes.)
