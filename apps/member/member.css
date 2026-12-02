@@ -25,6 +25,7 @@
 .msg-img { max-width: 260px; max-height: 320px; border-radius: 12px; object-fit: cover; }
 .msg-img.ph { width: 200px; height: 140px; background: var(--s3); }
 .msg-file { display: inline-flex; gap: 6px; align-items: center; font-size: .875rem; text-decoration: underline; }
+.msg-file.gone { text-decoration: none; opacity: .65; font-style: italic; }
 .msg-del { opacity: 0; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px; }
 .msg:hover .msg-del, .msg-del:focus-visible { opacity: 1; }
 .composer { display: flex; align-items: flex-end; gap: 6px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--s1); }

@@ -108,3 +108,13 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .sub { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .sub:last-child { border-bottom: 0; }
 .sub p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* storage meter */
+.meters { display: grid; gap: 16px; }
+.meter-top { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.meter-top strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meter-bar { height: 8px; border-radius: 99px; background: var(--s2); overflow: hidden; margin: 6px 0 4px; }
+.meter-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
+.meter.is-high .meter-bar span { background: var(--bad); }
+.meter-sub { font-size: .8125rem; color: var(--muted); }
+.meter.is-high .meter-sub strong { color: var(--bad); }

@@ -8,7 +8,28 @@ import { fmtDate } from "@shared/format";
 export interface DirMember { id: string; full_name: string; avatar_url: string | null; position: string; member_id: string | null; roles: string[] }
 interface InboxRow { conversation_id: string; type: "direct" | "group"; title: string; avatar_url: string | null; last_message_at: string; last_body: string | null; unread: number; other_user: string | null }
 interface Msg { id: string; conversation_id: string; sender_id: string | null; body: string; attachments: Att[]; created_at: string; deleted_at: string | null; edited_at: string | null }
-interface Att { path: string; name: string; type: string; size: number }
+/** A chat attachment. New files live on Cloudflare R2 (key); early ones were in the Supabase "chat" bucket (path). */
+interface Att { key?: string; path?: string; name: string; type: string; size: number }
+
+const FILES = "https://files.juktoborno.org";
+const MAX_FILE = 10 * 1024 * 1024;
+const KEEP_DAYS = 180;
+const signed = new Map<string, { url: string; exp: number }>();
+
+async function token() { return (await supabase.auth.getSession()).data.session?.access_token ?? ""; }
+
+/** A short-lived link to open a chat file, from the files worker (checks the viewer is in the chat). */
+async function fileUrl(conv: string, a: Att): Promise<string | null> {
+  if (a.path) return (await supabase.storage.from("chat").createSignedUrl(a.path, 3600)).data?.signedUrl ?? null;
+  if (!a.key) return null;
+  const hit = signed.get(a.key);
+  if (hit && hit.exp > Date.now() + 60_000) return hit.url;
+  const r = await fetch(`${FILES}/sign`, { method: "POST", headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" }, body: JSON.stringify({ conv, keys: [a.key] }) });
+  if (!r.ok) return null;
+  const url = (await r.json()).urls?.[a.key] as string | undefined;
+  if (url) signed.set(a.key, { url, exp: Date.now() + 55 * 60_000 });
+  return url ?? null;
+}
 
 let dirCache: Promise<DirMember[]> | null = null;
 export function loadDirectory(force = false) {
@@ -120,9 +141,12 @@ function MemberPicker({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Attachment({ a, mine }: { a: Att; mine: boolean }) {
+function Attachment({ a, mine, conv, at }: { a: Att; mine: boolean; conv: string; at: string }) {
+  const { L } = usePrefs();
   const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => { supabase.storage.from("chat").createSignedUrl(a.path, 3600).then(({ data }) => setUrl(data?.signedUrl ?? null)); }, [a.path]);
+  const expired = Date.now() - new Date(at).getTime() > KEEP_DAYS * 864e5;
+  useEffect(() => { if (!expired) void fileUrl(conv, a).then(setUrl); }, [a.key, a.path, conv, expired]);
+  if (expired) return <span className={`msg-file gone ${mine ? "mine" : ""}`}><Icon name="clip" size={16} />{L("File removed after 6 months", "৬ মাস পর ফাইলটি মুছে গেছে")}</span>;
   if (a.type.startsWith("image/")) return url ? <a href={url} target="_blank" rel="noopener noreferrer"><img className="msg-img" src={url} alt={a.name} /></a> : <div className="msg-img ph" />;
   return <a className={`msg-file ${mine ? "mine" : ""}`} href={url ?? undefined} target="_blank" rel="noopener noreferrer"><Icon name="clip" size={16} />{a.name}</a>;
 }
@@ -192,12 +216,28 @@ export function Conversation({ id }: { id: string }) {
     setSending(true);
     const atts: Att[] = [];
     for (const f of Array.from(files).slice(0, 5)) {
-      if (f.size > 20 * 1024 * 1024) { toast(L("Files must be under 20 MB.", "ফাইল ২০ MB-এর কম হতে হবে।"), "bad"); continue; }
-      const blob = await shrinkImage(f);
-      const name = f.type.startsWith("image/") && f.type !== "image/gif" ? f.name.replace(/\.\w+$/, "") + ".webp" : f.name;
-      const path = `${id}/${crypto.randomUUID()}-${name.replace(/[^\w.\-]+/g, "_")}`;
-      const { error } = await supabase.storage.from("chat").upload(path, blob, { contentType: blob.type || f.type });
-      if (!error) atts.push({ path, name, type: blob.type || f.type, size: blob.size });
+      const isImg = f.type.startsWith("image/");
+      if (!isImg && f.size > MAX_FILE) { toast(L(`${f.name} is over 10 MB. Share big videos as a YouTube or Google Drive link.`, `${f.name} ১০ MB-এর বেশি। বড় ভিডিও YouTube বা Google Drive লিংক হিসেবে দিন।`), "bad"); continue; }
+      const blob = isImg ? await shrinkImage(f) : f;
+      if (blob.size > MAX_FILE) { toast(L(`${f.name} is over 10 MB.`, `${f.name} ১০ MB-এর বেশি।`), "bad"); continue; }
+      const name = isImg && f.type !== "image/gif" && blob.type === "image/webp" ? f.name.replace(/\.\w+$/, "") + ".webp" : f.name;
+      const type = blob.type || f.type || "application/octet-stream";
+      try {
+        let r: Response | null = null;
+        try { r = await fetch(`${FILES}/upload?conv=${id}&name=${encodeURIComponent(name)}`, { method: "POST", headers: { Authorization: `Bearer ${await token()}`, "Content-Type": type }, body: blob }); } catch { r = null; }
+        if (r?.ok) {
+          const { key } = await r.json();
+          atts.push({ key, name, type, size: blob.size });
+        } else if (!r || r.status === 404 || r.status >= 500 || !r.headers.get("Content-Type")?.includes("json")) {
+          // File server not available yet: keep the file in the Supabase chat bucket instead.
+          const path = `${id}/${crypto.randomUUID()}-${name.replace(/[^\w.\-]+/g, "_")}`;
+          const { error } = await supabase.storage.from("chat").upload(path, blob, { contentType: type });
+          if (error) throw new Error(error.message);
+          atts.push({ path, name, type, size: blob.size });
+        } else {
+          throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+        }
+      } catch (err) { toast(L(`Could not send ${f.name}: ${(err as Error).message}`, `${f.name} পাঠানো যায়নি: ${(err as Error).message}`), "bad"); }
     }
     setSending(false);
     if (atts.length) await send(undefined, atts);
@@ -233,7 +273,7 @@ export function Conversation({ id }: { id: string }) {
                   {!mine && conv?.type === "group" && !grouped && <span className="who">{who?.full_name || L("Member", "সদস্য")}</span>}
                   {m.deleted_at ? <em className="muted">{L("Message removed", "মেসেজ মুছে ফেলা হয়েছে")}</em> : (
                     <>
-                      {m.attachments?.map((a) => <Attachment key={a.path} a={a} mine={mine} />)}
+                      {m.attachments?.map((a) => <Attachment key={a.key ?? a.path} a={a} mine={mine} conv={id} at={m.created_at} />)}
                       {m.body && <p>{m.body}</p>}
                     </>
                   )}

@@ -201,6 +201,7 @@ function Dashboard() {
           </div>
         </Card>
       )}
+      {has("admin") && <StorageMeter />}
       <Card title={L("Shortcuts", "শর্টকাট")}>
         <div className="shortcuts">
           {PAGES.filter((p) => p.path !== "/" && has(...(p.roles.length ? p.roles : (["admin"] as Role[])))).map((p) => (
@@ -209,5 +210,50 @@ function Dashboard() {
         </div>
       </Card>
     </div>
+  );
+}
+
+/* ---------- Storage meter: database, Supabase files, chat files on R2 ---------- */
+
+const MB = 1024 * 1024;
+const size = (b: number) => (b >= 1024 * MB ? `${(b / 1024 / MB).toFixed(2)} GB` : `${(b / MB).toFixed(b < 10 * MB ? 1 : 0)} MB`);
+
+function StorageMeter() {
+  const { L } = usePrefs();
+  const res = useData(async () => {
+    const { data, error } = await supabase.rpc("get_storage_usage");
+    if (error) throw new Error(error.message);
+    const u = (Array.isArray(data) ? data[0] : data) as { db_bytes: number; files_bytes: number; messages: number; chat_files: number };
+    let r2: { bytes: number; files: number } | null = null;
+    try {
+      const t = (await supabase.auth.getSession()).data.session?.access_token;
+      const r = await fetch("https://files.juktoborno.org/usage", { headers: { Authorization: `Bearer ${t}` } });
+      if (r.ok) r2 = await r.json();
+    } catch { /* file server not reachable */ }
+    return { u, r2 };
+  }, []);
+  const rows: [string, string, number, number, string][] = res.data ? [
+    [L("Database (messages, members, everything written)", "ডাটাবেস (মেসেজ, সদস্য, সব লেখা)"), "db", Number(res.data.u.db_bytes), 500 * MB, L(`${res.data.u.messages} messages`, `${res.data.u.messages}টি মেসেজ`)],
+    [L("Photos on the website and profiles", "ওয়েবসাইট আর প্রোফাইলের ছবি"), "files", Number(res.data.u.files_bytes), 1024 * MB, ""],
+    ...(res.data.r2 ? [[L("Chat photos and files (kept 6 months)", "চ্যাটের ছবি ও ফাইল (৬ মাস থাকে)"), "r2", res.data.r2.bytes, 10 * 1024 * MB, L(`${res.data.r2.files} files`, `${res.data.r2.files}টি ফাইল`)] as [string, string, number, number, string]] : []),
+  ] : [];
+  return (
+    <Card title={L("Storage (free plan)", "স্টোরেজ (ফ্রি প্ল্যান)")}>
+      {res.loading ? <Loading /> : res.error ? <p className="muted small">{L("Could not read storage use.", "স্টোরেজের হিসাব পড়া যায়নি।")}</p> : (
+        <div className="meters">
+          {rows.map(([label, k, used, limit, note]) => {
+            const pct = Math.min(100, (used / limit) * 100);
+            return (
+              <div key={k} className={`meter ${pct >= 80 ? "is-high" : ""}`}>
+                <div className="meter-top"><span>{label}</span><strong>{size(used)} / {size(limit)}</strong></div>
+                <div className="meter-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.max(pct, 0.5)}%` }} /></div>
+                <div className="meter-sub">{note}{pct >= 80 && <strong> · {L("Almost full", "প্রায় ভরে গেছে")}</strong>}</div>
+              </div>
+            );
+          })}
+          {!res.data?.r2 && <p className="muted small">{L("Chat file storage is not connected yet.", "চ্যাট ফাইলের স্টোরেজ এখনো যুক্ত হয়নি।")}</p>}
+        </div>
+      )}
+    </Card>
   );
 }
