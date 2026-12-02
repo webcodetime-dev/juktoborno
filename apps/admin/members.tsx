@@ -42,7 +42,7 @@ const PROFILE_FIELDS: FieldDef[] = [
 export function Members() {
   const { L } = usePrefs();
   const toast = useToast();
-  const [tab, setTab] = useState<"active" | "pending">("active");
+  const [tab, setTab] = useState<"active" | "pending" | "imported">("active");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Row | null>(null);
   const res = useData(async () => {
@@ -69,10 +69,10 @@ export function Members() {
   return (
     <div className="stack">
       <div className="toolbar">
-        <Tabs value={tab} onChange={setTab} items={[["active", L("Members", "সদস্য")], ["pending", L(`Waiting for approval (${pendingCount})`, `অনুমোদনের অপেক্ষায় (${pendingCount})`)]]} />
+        <Tabs value={tab} onChange={setTab} items={[["active", L("Members", "সদস্য")], ["pending", L(`Waiting for approval (${pendingCount})`, `অনুমোদনের অপেক্ষায় (${pendingCount})`)], ["imported", L("Not signed up yet", "এখনো অ্যাকাউন্ট খোলেননি")]]} />
         <div className="search"><Icon name="search" /><input placeholder={L("Name, email or ID", "নাম, ইমেইল বা আইডি")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
-      <Card>
+      {tab === "imported" ? <Imported q={q} /> : <Card>
         {res.loading ? <Loading /> : res.error ? <Failed onRetry={res.reload} /> : !list.length ? (
           <Empty icon="user" text={tab === "pending" ? L("No one is waiting for approval.", "কেউ অনুমোদনের অপেক্ষায় নেই।") : L("No members found.", "কোনো সদস্য পাওয়া যায়নি।")} />
         ) : (
@@ -97,7 +97,7 @@ export function Members() {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
       {edit && <MemberEditor row={edit} onClose={() => setEdit(null)} onSaved={res.reload} />}
     </div>
   );
@@ -281,6 +281,60 @@ function Inbox({ table, select = "*", statuses, noteKey, noteLabel, title, sub, 
             </div>
           </div>
         </Sheet>
+      )}
+    </>
+  );
+}
+
+/* ---------- Members carried over from the old website, waiting to sign up ---------- */
+
+const IMPORT_FIELDS: FieldDef[] = [
+  { key: "avatar_url", label: ["Profile photo", "প্রোফাইল ছবি"], type: "image", bucket: "avatars", half: true },
+  { key: "landscape_image", label: ["Cover photo", "কভার ছবি"], type: "image", bucket: "avatars", half: true },
+  { key: "full_name", label: ["Full name", "পুরো নাম"], bn: true, required: true },
+  { key: "position", label: ["Position", "পদ"], bn: true },
+  { key: "bio", label: ["Bio", "পরিচিতি"], type: "textarea", bn: true },
+  { key: "member_id", label: ["Member ID", "মেম্বার আইডি"], half: true },
+  { key: "slug", label: ["Profile link", "প্রোফাইল লিংক"], half: true },
+  { key: "phone", label: ["Phone", "ফোন"], half: true },
+  { key: "display_order", label: ["Order on website", "ওয়েবসাইটে ক্রম"], type: "number", half: true },
+  { key: "public_email", label: ["Public email", "পাবলিক ইমেইল"], half: true },
+  { key: "blood_group", label: ["Blood group", "রক্তের গ্রুপ"], half: true },
+  { key: "facebook_url", label: ["Facebook", "ফেসবুক"], type: "url", half: true },
+  { key: "instagram_url", label: ["Instagram", "ইনস্টাগ্রাম"], type: "url", half: true },
+  { key: "whatsapp_url", label: ["WhatsApp link", "হোয়াটসঅ্যাপ লিংক"], type: "url", half: true },
+  { key: "profile_public", label: ["Show on the website", "ওয়েবসাইটে দেখান"], type: "bool", half: true },
+  { key: "show_phone", label: ["Show phone publicly", "ফোন নাম্বার পাবলিক"], type: "bool", half: true },
+];
+
+function Imported({ q }: { q: string }) {
+  const { L } = usePrefs();
+  const [edit, setEdit] = useState<Row | null>(null);
+  const res = useData(async () => (await must(supabase.from("member_imports").select("*").is("claimed_by", null).order("member_id"))) as Row[], []);
+  const rows = (res.data ?? []).filter((r) => !q || `${r.data?.full_name} ${r.email} ${r.member_id}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <>
+      <p className="lead">{L("Members from the old website. They already show on the website. When one signs up in the member app with the email below and confirms it, this profile, the member ID and the principal member role link to their account automatically, with no approval needed.", "পুরোনো ওয়েবসাইটের সদস্য। এরা এখনই ওয়েবসাইটে দেখা যাচ্ছেন। কেউ নিচের ইমেইল দিয়ে মেম্বার অ্যাপে অ্যাকাউন্ট খুলে ইমেইল নিশ্চিত করলে এই প্রোফাইল, মেম্বার আইডি আর প্রিন্সিপাল মেম্বার রোল নিজে থেকেই তার অ্যাকাউন্টে যুক্ত হবে, অনুমোদন লাগবে না।")}</p>
+      <Card>
+        {res.loading ? <Loading /> : res.error ? <Failed onRetry={res.reload} /> : !rows.length ? <Empty icon="user" text={L("Everyone has signed up.", "সবাই অ্যাকাউন্ট খুলেছেন।")} /> : (
+          <div className="list">
+            {rows.map((r) => (
+              <button key={r.email} className="item" onClick={() => setEdit(r)}>
+                <Avatar name={r.data?.full_name ?? "?"} src={r.data?.avatar_url || null} size={42} />
+                <span className="item-main"><span className="item-title">{r.data?.full_name} <span className="muted small">· {r.member_id}</span></span><span className="item-sub">{r.data?.position} · {r.email}</span></span>
+                <Badge tone="warn">{L("Not signed up", "অ্যাকাউন্ট নেই")}</Badge>
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
+      {edit && (
+        <EditSheet title={edit.data?.full_name ?? edit.email} table="member_imports" pk="email" fields={IMPORT_FIELDS}
+          row={{ email: edit.email, member_id: edit.member_id, ...edit.data, bn: edit.data?.bn ?? {} }}
+          onClose={() => setEdit(null)} onSaved={res.reload}
+          transform={(p) => { const { member_id, ...data } = p; return { member_id: member_id || null, data: { ...edit.data, ...data } }; }}>
+          {() => <p className="muted small">{L("Sign-up email", "অ্যাকাউন্ট খোলার ইমেইল")}: <strong>{edit.email}</strong></p>}
+        </EditSheet>
       )}
     </>
   );

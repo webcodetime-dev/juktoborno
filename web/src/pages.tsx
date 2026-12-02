@@ -493,7 +493,7 @@ export function MemberDetail({ slug }: { slug: string }) {
         <div className="pf-id">
           <span className="badge"><i aria-hidden="true" />{t.members.verified}</span>
           <h1 className="pf-name">{name}</h1>
-          <p className="pf-role"><span lang="bn" className="role-bn">{roleBn(m)}</span><span>{m.position}</span></p>
+          <p className="pf-role"><span lang="bn" className="role-bn">{roleBn(m)}</span>{roleBn(m) !== m.position && <span>{m.position}</span>}</p>
           <div className="pf-links">
             {links.filter(([, u]) => u).map(([l, u]) => <a key={l} href={u} target={u.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{l}</a>)}
             {m.phone && <span className="muted">{m.phone}</span>}
