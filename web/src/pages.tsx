@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
-import { Cover, Field, Frame, MemberCard, PageHead, Sent } from "./components";
+import { Cover, Field, Frame, LangSwitch, MemberCard, PageHead, Sent } from "./components";
 import { api, useLoad } from "./lib/api";
 import { DEMO, supabase } from "./lib/supabase";
 import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
@@ -136,7 +136,7 @@ function PostPopup({ posts }: { posts: Post[] }) {
         <h2 className="h3">{pick(p, "title", lang)}</h2>
         <p>{pick(p, "description", lang)}</p>
         <div className="btns">
-          <Link to="posts" className="btn btn-gold" onClick={close}>{lang === "bn" ? "আপডেট দেখুন" : "Read the update"}</Link>
+          {p.facebook_url && <a href={p.facebook_url} target="_blank" rel="noopener noreferrer" className="btn btn-gold" onClick={close}>{lang === "bn" ? "বিস্তারিত দেখুন" : "Read more"}</a>}
           <button className="btn btn-line" onClick={close}>{lang === "bn" ? "বন্ধ করুন" : "Close"}</button>
         </div>
       </div>
@@ -587,40 +587,6 @@ export function Upcoming() {
   );
 }
 
-/* ---------- Posts ---------- */
-
-export function Posts() {
-  const { t, lang } = useI18n();
-  const posts = useLoad(api.posts);
-  return (
-    <>
-      <PageHead title={t.posts.title} lead={t.posts.lead} ghost="খবর" />
-      <section className="sec wrap">
-        <Status loading={posts.loading} error={posts.error} empty={!posts.data?.length} emptyText={t.common.noPosts}>
-          <ul className="posts">
-            {posts.data?.map((p) => (
-              <li key={p.id}>
-                <time dateTime={p.posted_at}>{fmtDate(p.posted_at, lang)}</time>
-                <div>
-                  <h2 className="h3">{pick(p, "title", lang)}</h2>
-                  {paragraphs(pick(p, "description", lang)).map((x, i) => <p key={i}>{x}</p>)}
-                  {p.image_url && <img className="post-img" src={p.image_url} alt="" loading="lazy" />}
-                  {(p.facebook_url || p.instagram_url) && (
-                    <span className="post-links">
-                      {p.facebook_url && <a href={p.facebook_url} target="_blank" rel="noopener noreferrer">{t.posts.fb}</a>}
-                      {p.instagram_url && <a href={p.instagram_url} target="_blank" rel="noopener noreferrer">{t.posts.ig}</a>}
-                    </span>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Status>
-      </section>
-    </>
-  );
-}
-
 /* ---------- Story ---------- */
 
 export function StoryPage({ id }: { id: string }) {
@@ -719,8 +685,11 @@ export function Donate() {
 
 /* ---------- Contact ---------- */
 
-export function Contact() {
+export function Contact({ focusJoin = false }: { focusJoin?: boolean }) {
   const { t, settings } = useI18n();
+  useEffect(() => {
+    if (focusJoin) requestAnimationFrame(() => document.getElementById("join")?.scrollIntoView({ block: "start" }));
+  }, [focusJoin]);
   const [v, setV] = useState({ name: "", phone: "", email: "", subject: "", message: "" });
   const { state, submit } = useSubmit(() => api.contact(v));
   const channels: [string, string, string][] = [
@@ -754,6 +723,11 @@ export function Contact() {
           <Field label={t.contact.message}><textarea rows={5} required maxLength={5000} value={v.message} onChange={(e) => setV({ ...v, message: e.target.value })} /></Field>
           <SubmitRow state={state} label={t.contact.send} sentText={t.contact.sent} />
         </form>
+      </section>
+      <section id="join" className="sec wrap narrow join-sec">
+        <h2 className="h2">{t.join.title}</h2>
+        <p className="lead">{t.join.lead}</p>
+        <JoinForm />
       </section>
     </>
   );
@@ -799,16 +773,13 @@ export function Verify() {
 
 /* ---------- Join ---------- */
 
-export function Join() {
+function JoinForm() {
   const { t } = useI18n();
   const [v, setV] = useState({ name: "", phone: "", email: "", area: "", hours_per_week: "", why: "" });
   const [picked, setPicked] = useState<string[]>([]);
   const { state, submit } = useSubmit(() => api.join({ ...v, interests: picked }));
   const toggle = (r: string) => setPicked((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]));
   return (
-    <>
-      <PageHead title={t.join.title} lead={t.join.lead} ghost="যোগ দিন" />
-      <section className="sec wrap narrow">
         <form className="form panel" onSubmit={submit}>
           <div className="form-grid">
             <Field label={t.join.name}><input required maxLength={120} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
@@ -830,6 +801,41 @@ export function Join() {
           <Field label={t.join.why}><textarea rows={4} maxLength={3000} value={v.why} onChange={(e) => setV({ ...v, why: e.target.value })} /></Field>
           <SubmitRow state={state} label={t.join.send} sentText={t.join.sent} />
         </form>
+  );
+}
+
+/* ---------- Settings ---------- */
+
+function Chevron() {
+  return <svg className="set-go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
+}
+
+export function Settings() {
+  const { t } = useI18n();
+  return (
+    <>
+      <PageHead title={t.settings.title} lead={t.settings.lead} ghost="সেটিংস" />
+      <section className="sec wrap narrow">
+        <ul className="settings">
+          <li>
+            <Link to="login" className="set-row">
+              <span className="set-text"><strong>{t.nav.login}</strong><span>{t.settings.login}</span></span>
+              <Chevron />
+            </Link>
+          </li>
+          <li>
+            <Link to="verify" className="set-row">
+              <span className="set-text"><strong>{t.nav.verify}</strong><span>{t.settings.verify}</span></span>
+              <Chevron />
+            </Link>
+          </li>
+          <li>
+            <div className="set-row">
+              <span className="set-text"><strong>{t.settings.lang}</strong><span>{t.settings.langDesc}</span></span>
+              <LangSwitch />
+            </div>
+          </li>
+        </ul>
       </section>
     </>
   );

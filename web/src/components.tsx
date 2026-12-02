@@ -9,7 +9,7 @@ export const KIND_WORD: Record<Kind, string> = { winter: "শীত", flood: "�
 import logoSmall from "./assets/logo-small.webp";
 
 export function Header({ page }: { page: string }) {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const main: [string, string][] = [
     ["home", t.nav.home],
@@ -17,13 +17,7 @@ export function Header({ page }: { page: string }) {
     ["programs", t.nav.programs],
     ["members", t.nav.members],
     ["upcoming", t.nav.upcoming],
-    ["posts", t.nav.posts],
     ["contact", t.nav.contact],
-  ];
-  const util: [string, string][] = [
-    ["verify", t.nav.verify],
-    ["join", t.nav.join],
-    ["login", t.nav.login],
   ];
   useEffect(() => {
     if (!open) return;
@@ -34,16 +28,10 @@ export function Header({ page }: { page: string }) {
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [open]);
   useEffect(() => { setOpen(false); }, [page]);
-  const isActive = (k: string) => page === k || (k === "programs" && page === "program") || (k === "members" && page === "member");
+  const isActive = (k: string) => page === k || (k === "programs" && page === "program") || (k === "members" && page === "member") || (k === "contact" && page === "join") || (k === "settings" && (page === "login" || page === "verify"));
   return (
     <header className="hdr">
       {DEMO && <p className="sample">{t.sample}</p>}
-      <div className="util wrap">
-        {util.map(([k, l]) => (
-          <Link key={k} to={k} className={isActive(k) ? "on" : ""}>{l}</Link>
-        ))}
-        <LangSwitch />
-      </div>
       <div className="hdr-main wrap">
         <Link to="home" className="hdr-logo">
           <img src={logoSmall} alt={t.org} width={76} height={97} />
@@ -53,6 +41,7 @@ export function Header({ page }: { page: string }) {
             <Link key={k} to={k} className={isActive(k) ? "on" : ""}>{l}</Link>
           ))}
         </nav>
+        <Link to="settings" className={`hdr-settings${isActive("settings") ? " on" : ""}`}><GearIcon />{t.nav.settings}</Link>
         <Link to="donate" className="btn btn-gold hdr-donate">{t.nav.donate}</Link>
         <button className="hdr-menu" aria-expanded={open} onClick={() => setOpen(true)}>{t.nav.menu}</button>
       </div>
@@ -70,22 +59,23 @@ export function Header({ page }: { page: string }) {
               {main.map(([k, l]) => (
                 <Link key={k} to={k} onClick={() => setOpen(false)} className={isActive(k) ? "on" : ""}>{l}</Link>
               ))}
+              <Link to="settings" onClick={() => setOpen(false)} className={`drawer-settings${isActive("settings") ? " on" : ""}`}><GearIcon />{t.nav.settings}</Link>
             </nav>
             <Link to="donate" className="btn btn-gold drawer-donate" onClick={() => setOpen(false)}>{t.nav.donate}</Link>
-            <nav className="drawer-util" aria-label="More">
-              {util.map(([k, l]) => (
-                <Link key={k} to={k} onClick={() => setOpen(false)} className={isActive(k) ? "on" : ""}>{l}</Link>
-              ))}
-            </nav>
-            <div className="drawer-lang">
-              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
-              <button aria-pressed={lang === "bn"} onClick={() => setLang("bn")} lang="bn">বাংলা</button>
-            </div>
           </aside>
         </div>,
         document.body,
       )}
     </header>
+  );
+}
+
+export function GearIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </svg>
   );
 }
 
@@ -111,7 +101,7 @@ export function Footer() {
         <div>
           <h4>{t.footer.explore}</h4>
           <ul>
-            {(["about", "programs", "members", "upcoming", "posts"] as const).map((k) => (
+            {(["about", "programs", "members", "upcoming", "contact"] as const).map((k) => (
               <li key={k}><Link to={k}>{t.nav[k]}</Link></li>
             ))}
           </ul>
@@ -119,7 +109,7 @@ export function Footer() {
         <div>
           <h4>{t.footer.get}</h4>
           <ul>
-            {(["donate", "join", "verify", "contact", "login"] as const).map((k) => (
+            {(["donate", "join", "login", "verify", "settings"] as const).map((k) => (
               <li key={k}><Link to={k}>{t.nav[k]}</Link></li>
             ))}
           </ul>

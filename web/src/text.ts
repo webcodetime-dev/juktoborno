@@ -4,7 +4,8 @@ export const en = {
   sample: "Design sample. Photos, names and numbers are placeholders until your real data is loaded.",
   common: { loading: "Loading…", error: "Could not load this right now. Check your connection and try again.", retry: "Try again", noPrograms: "No programs have been published yet.", noUpcoming: "No upcoming programs right now. Check back soon.", noMembers: "Member profiles will appear here soon.", noPosts: "No updates yet.", notFound: "This page does not exist.", backHome: "Back to home", stories: "Stories", sending: "Sending…", failed: "Could not send. Check the details and try again." },
   org: "Jukto Borno Organization",
-  nav: { home: "Home", about: "About", programs: "Programs", members: "Principal members", upcoming: "Upcoming", posts: "Updates", donate: "Donate", contact: "Contact", verify: "Verify a member", join: "Join us", login: "Member login", menu: "Menu", close: "Close" },
+  nav: { home: "Home", about: "About", programs: "Programs", members: "Principal members", upcoming: "Upcoming", posts: "Updates", donate: "Donate", contact: "Contact", verify: "Verify a member", join: "Join us", login: "Member login", settings: "Settings", menu: "Menu", close: "Close" },
+  settings: { title: "Settings", lead: "Sign in to the member app, check a member ID, or switch the language.", login: "Sign in or create your account for the member app.", verify: "Check whether a member ID card is real.", lang: "Language", langDesc: "Show this website in English or Bangla." },
   home: {
     title: "Many hands, written as one.",
     body: "A volunteer humanitarian organization in Bangladesh. Since September 2024 we have run 22 programs for flood relief, winter warmth and Ramadan food, paid for by our members and people like you.",
@@ -166,7 +167,8 @@ export const bn: Dict = {
   sample: "ডিজাইন নমুনা। আসল তথ্য না দেওয়া পর্যন্ত ছবি, নাম আর সংখ্যাগুলো বসানো আছে।",
   common: { loading: "লোড হচ্ছে…", error: "এখন লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", retry: "আবার চেষ্টা করুন", noPrograms: "এখনো কোনো প্রোগ্রাম প্রকাশ করা হয়নি।", noUpcoming: "এই মুহূর্তে কোনো আসন্ন প্রোগ্রাম নেই। কিছুদিন পর আবার দেখুন।", noMembers: "সদস্যদের প্রোফাইল শিগগিরই এখানে আসবে।", noPosts: "এখনো কোনো আপডেট নেই।", notFound: "এই পেজটি নেই।", backHome: "হোমে ফিরুন", stories: "গল্প", sending: "পাঠানো হচ্ছে…", failed: "পাঠানো যায়নি। তথ্যগুলো দেখে আবার চেষ্টা করুন।" },
   org: "যুক্তবর্ণ সংঘ",
-  nav: { home: "হোম", about: "আমাদের কথা", programs: "প্রোগ্রাম", members: "প্রিন্সিপাল মেম্বার", upcoming: "আসন্ন", posts: "আপডেট", donate: "দান করুন", contact: "যোগাযোগ", verify: "সদস্য যাচাই", join: "যোগ দিন", login: "মেম্বার লগইন", menu: "মেনু", close: "বন্ধ" },
+  nav: { home: "হোম", about: "আমাদের কথা", programs: "প্রোগ্রাম", members: "প্রিন্সিপাল মেম্বার", upcoming: "আসন্ন", posts: "আপডেট", donate: "দান করুন", contact: "যোগাযোগ", verify: "সদস্য যাচাই", join: "যোগ দিন", login: "মেম্বার লগইন", settings: "সেটিংস", menu: "মেনু", close: "বন্ধ" },
+  settings: { title: "সেটিংস", lead: "মেম্বার অ্যাপে লগইন করুন, সদস্যের আইডি যাচাই করুন, অথবা ভাষা বদলান।", login: "মেম্বার অ্যাপে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন।", verify: "কোনো সদস্যের আইডি কার্ড আসল কিনা দেখে নিন।", lang: "ভাষা", langDesc: "ওয়েবসাইটটি বাংলা বা ইংরেজিতে দেখুন।" },
   home: {
     title: "বর্ণ মিলে যুক্তবর্ণ, মানুষ মিলে আমরা।",
     body: "বাংলাদেশের একটি স্বেচ্ছাসেবী মানবিক সংগঠন। ২০২৪ সালের সেপ্টেম্বর থেকে বন্যায় ত্রাণ, শীতে উষ্ণতা আর রমজানে খাবারের জন্য আমরা ২২টি প্রোগ্রাম করেছি। খরচ দিয়েছেন আমাদের সদস্য আর আপনাদের মতো মানুষ।",
