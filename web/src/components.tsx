@@ -100,7 +100,7 @@ export function LangSwitch() {
 }
 
 export function Footer() {
-  const { t, num, settings } = useI18n();
+  const { t, num, settings, lang } = useI18n();
   return (
     <footer className="ftr">
       <div className="wrap ftr-grid">
@@ -134,7 +134,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="wrap"><p className="ftr-base">© {num(new Date().getFullYear())} {t.org}</p></div>
+      <div className="wrap ftr-base-row"><p className="ftr-base">© {num(new Date().getFullYear())} {t.org}</p><p className="ftr-base ftr-legal"><Link to="privacy">{lang === "bn" ? "গোপনীয়তা নীতি" : "Privacy policy"}</Link><Link to="terms">{lang === "bn" ? "ব্যবহারের শর্ত" : "Terms of service"}</Link></p></div>
     </footer>
   );
 }

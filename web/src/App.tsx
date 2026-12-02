@@ -1,5 +1,6 @@
 import { Footer, Header } from "./components";
 import { useRoute } from "./router";
+import { Privacy, Terms } from "./legal";
 import { About, Contact, Donate, Home, Join, Login, MemberDetail, Members, NotFound, Posts, ProgramDetail, Programs, StoryPage, Upcoming, Verify } from "./pages";
 
 export default function App() {
@@ -19,6 +20,8 @@ export default function App() {
     case "join": view = <Join />; break;
     case "login": view = <Login />; break;
     case "story": view = <StoryPage id={slug} />; break;
+    case "privacy": view = <Privacy />; break;
+    case "terms": view = <Terms />; break;
     case "home": view = <Home />; break;
     default: view = <NotFound />;
   }

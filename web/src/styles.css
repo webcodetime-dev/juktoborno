@@ -489,3 +489,8 @@ html:lang(bn) .pf-name, html:lang(bn) .roster-lead-name { line-height: 1.2; }
 .btn-google:hover { background: #1f1f20; }
 .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.8125rem; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
+
+.ftr-base-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.ftr-legal { display: flex; gap: 20px; }
+.ftr-legal a { color: inherit; }
+.legal .h3 { margin-top: 36px; margin-bottom: 10px; }
