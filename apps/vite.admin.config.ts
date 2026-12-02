@@ -8,6 +8,6 @@ export default defineConfig({
   publicDir: "public",
   base: process.env.VITE_BASE ?? "/",
   plugins: [react()],
-  resolve: { alias: { "@shared": fileURLToPath(new URL("./shared", import.meta.url)) } },
+  resolve: { alias: { "@shared": fileURLToPath(new URL("./shared", import.meta.url)), "@site": fileURLToPath(new URL("../web/src", import.meta.url)) } },
   build: { outDir: "../dist/admin", emptyOutDir: true },
 });
