@@ -1,0 +1,30 @@
+import { Footer, Header } from "./components";
+import { useRoute } from "./router";
+import { About, Contact, Donate, Home, Join, Login, MemberDetail, Members, Posts, ProgramDetail, Programs, Upcoming, Verify } from "./pages";
+
+export default function App() {
+  const { page, slug } = useRoute();
+  let view;
+  switch (page) {
+    case "about": view = <About />; break;
+    case "programs": view = <Programs />; break;
+    case "program": view = <ProgramDetail slug={slug} />; break;
+    case "members": view = <Members />; break;
+    case "member": view = <MemberDetail slug={slug} />; break;
+    case "upcoming": view = <Upcoming />; break;
+    case "posts": view = <Posts />; break;
+    case "donate": view = <Donate />; break;
+    case "contact": view = <Contact />; break;
+    case "verify": view = <Verify />; break;
+    case "join": view = <Join />; break;
+    case "login": view = <Login />; break;
+    default: view = <Home />;
+  }
+  return (
+    <>
+      <Header page={page} />
+      <main key={page + slug}>{view}</main>
+      <Footer />
+    </>
+  );
+}

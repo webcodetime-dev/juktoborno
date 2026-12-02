@@ -1,0 +1,212 @@
+import { useState, type ReactNode } from "react";
+import { useI18n } from "./i18n";
+import { Link } from "./router";
+import { KIND_WORD, type Kind } from "./data";
+import logoSmall from "./assets/logo-small.webp";
+
+export function Header({ page }: { page: string }) {
+  const { t, lang, setLang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const main: [string, string][] = [
+    ["home", t.nav.home],
+    ["about", t.nav.about],
+    ["programs", t.nav.programs],
+    ["members", t.nav.members],
+    ["upcoming", t.nav.upcoming],
+    ["posts", t.nav.posts],
+    ["contact", t.nav.contact],
+  ];
+  const util: [string, string][] = [
+    ["verify", t.nav.verify],
+    ["join", t.nav.join],
+    ["login", t.nav.login],
+  ];
+  const isActive = (k: string) => page === k || (k === "programs" && page === "program") || (k === "members" && page === "member");
+  return (
+    <header className="hdr">
+      <p className="sample">{t.sample}</p>
+      <div className="util wrap">
+        {util.map(([k, l]) => (
+          <Link key={k} to={k} className={isActive(k) ? "on" : ""}>{l}</Link>
+        ))}
+        <LangSwitch />
+      </div>
+      <div className="hdr-main wrap">
+        <Link to="home" className="hdr-logo">
+          <img src={logoSmall} alt={t.org} width={76} height={97} />
+        </Link>
+        <nav className="hdr-nav" aria-label="Main">
+          {main.map(([k, l]) => (
+            <Link key={k} to={k} className={isActive(k) ? "on" : ""}>{l}</Link>
+          ))}
+        </nav>
+        <Link to="donate" className="btn btn-gold hdr-donate">{t.nav.donate}</Link>
+        <button className="hdr-menu" aria-expanded={open} onClick={() => setOpen(true)}>{t.nav.menu}</button>
+      </div>
+      {open && (
+        <div className="drawer" role="dialog" aria-modal="true" aria-label={t.nav.menu}>
+          <div className="drawer-top">
+            <div className="lang-switch">
+              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
+              <button aria-pressed={lang === "bn"} onClick={() => setLang("bn")} lang="bn">বাংলা</button>
+            </div>
+            <button className="hdr-menu" onClick={() => setOpen(false)}>{t.nav.close}</button>
+          </div>
+          <nav className="drawer-nav">
+            {[...main, ["donate", t.nav.donate] as [string, string], ...util].map(([k, l]) => (
+              <Link key={k} to={k} onClick={() => setOpen(false)} className={isActive(k) ? "on" : ""}>{l}</Link>
+            ))}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function LangSwitch() {
+  const { lang, setLang } = useI18n();
+  return (
+    <div className="lang-switch" role="group" aria-label="Language">
+      <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
+      <button aria-pressed={lang === "bn"} onClick={() => setLang("bn")} lang="bn">বাংলা</button>
+    </div>
+  );
+}
+
+export function Footer() {
+  const { t, num } = useI18n();
+  return (
+    <footer className="ftr">
+      <div className="wrap ftr-grid">
+        <div className="ftr-brand">
+          <img src={logoSmall} alt={t.org} width={110} height={141} />
+          <p>{t.footer.tagline}</p>
+        </div>
+        <div>
+          <h4>{t.footer.explore}</h4>
+          <ul>
+            {(["about", "programs", "members", "upcoming", "posts"] as const).map((k) => (
+              <li key={k}><Link to={k}>{t.nav[k]}</Link></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4>{t.footer.get}</h4>
+          <ul>
+            {(["donate", "join", "verify", "contact", "login"] as const).map((k) => (
+              <li key={k}><Link to={k}>{t.nav[k]}</Link></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4>{t.footer.lang}</h4>
+          <LangSwitch />
+          <ul className="ftr-social">
+            <li><a href="#contact">Facebook</a></li>
+            <li><a href="#contact">YouTube</a></li>
+            <li><a href="#contact">WhatsApp</a></li>
+          </ul>
+        </div>
+      </div>
+      <div className="wrap"><p className="ftr-base">© {num(new Date().getFullYear())} {t.org}</p></div>
+    </footer>
+  );
+}
+
+export function PageHead({ title, lead, ghost, crumb }: { title: string; lead?: string; ghost: string; crumb?: ReactNode }) {
+  return (
+    <section className="phead">
+      <span className="ghost" lang="bn" aria-hidden="true">{ghost}</span>
+      <div className="wrap phead-in">
+        {crumb && <div className="crumb">{crumb}</div>}
+        <h1>{title}</h1>
+        {lead && <p className="lead">{lead}</p>}
+      </div>
+    </section>
+  );
+}
+
+export function Cover({ kind, className = "", label }: { kind: Kind; className?: string; label?: string }) {
+  return (
+    <div className={`cover cover-${kind} ${className}`} role="img" aria-label={label ?? KIND_WORD[kind]}>
+      <span className="cover-word" lang="bn" aria-hidden="true">{KIND_WORD[kind]}</span>
+      {label && <span className="cover-label">{label}</span>}
+    </div>
+  );
+}
+
+export function Portrait({ mono, size = "md" }: { mono: string; size?: "md" | "lg" }) {
+  return (
+    <span className={`portrait portrait-${size}`} aria-hidden="true">
+      <span lang="bn">{mono}</span>
+    </span>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function Sent({ text }: { text: string }) {
+  return <p className="sent" role="status">{text}</p>;
+}
+
+/* Portrait photo frame. Shows the member's photo when there is one, a quiet silhouette otherwise. */
+export function Frame({ src, alt, mono, className = "" }: { src?: string; alt: string; mono: string; className?: string }) {
+  return (
+    <div className={`frame ${className}`}>
+      {src ? (
+        <img src={src} alt={alt} />
+      ) : (
+        <svg viewBox="0 0 300 400" role="img" aria-label={alt} preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <radialGradient id="fr-bg" cx="50%" cy="30%" r="80%">
+              <stop offset="0" stopColor="#2a2412" />
+              <stop offset="1" stopColor="#0a0906" />
+            </radialGradient>
+            <linearGradient id="fr-body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#3a3218" />
+              <stop offset="1" stopColor="#15120a" />
+            </linearGradient>
+          </defs>
+          <rect width="300" height="400" fill="url(#fr-bg)" />
+          <circle cx="150" cy="158" r="62" fill="url(#fr-body)" />
+          <path d="M28 400c0-92 54-150 122-150s122 58 122 150z" fill="url(#fr-body)" />
+          <text x="22" y="56" className="frame-mono" lang="bn">{mono}</text>
+        </svg>
+      )}
+    </div>
+  );
+}
+
+export function MemberCard({ name, role, id, since, mono }: { name: string; role: string; id: string; since: string; mono: string }) {
+  const { t } = useI18n();
+  return (
+    <div className="idcard" aria-label={`${t.members.card}: ${name}, ${id}`}>
+      <div className="idcard-top">
+        <img src={logoSmall} alt="" width={44} height={56} />
+        <span>
+          <strong>{t.org}</strong>
+          <small>{t.members.cardType}</small>
+        </span>
+      </div>
+      <div className="idcard-mid">
+        <Frame alt={name} mono={mono} className="idcard-photo" />
+        <div>
+          <span className="idcard-name">{name}</span>
+          <span className="idcard-role">{role}</span>
+          <span className="idcard-id">{id}</span>
+        </div>
+      </div>
+      <div className="idcard-foot">
+        <span>{t.members.since} {since}</span>
+        <span className="idcard-qr" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
