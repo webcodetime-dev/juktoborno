@@ -37,7 +37,7 @@ function Status({ loading, error, empty, emptyText, children }: { loading: boole
 function FundStrip() {
   const { t, money, num, lang, settings } = useI18n();
   const { data } = useLoad(api.fund);
-  const manual = settings.fund_manual === "on";
+  const manual = ["on", "yes", "true", "1", "হ্যাঁ"].includes(settings.fund_manual.trim().toLowerCase());
   const f = manual
     ? { balance: Number(settings.fund_manual_balance || 0), received: Number(settings.fund_manual_received || 0), spent: Number(settings.fund_manual_spent || 0), supporters_week: data?.supporters_week ?? 0, last_updated: null }
     : data;
@@ -172,12 +172,9 @@ export function Home() {
               <Link to="donate" className="btn btn-gold">{t.home.donate}</Link>
               <Link to="join" className="btn btn-line">{t.home.join}</Link>
             </div>
-            <p className="meaning"><span lang="bn">ক + ত = ক্ত</span>{t.home.meaning}</p>
           </div>
         </div>
       </section>
-
-      <FundStrip />
 
       <section className="sec wrap">
         <h2 className="h2">{t.home.explore}</h2>

@@ -10,7 +10,6 @@ export const en = {
     body: "A volunteer humanitarian organization in Bangladesh. Since September 2024 we have run 22 programs for flood relief, winter warmth and Ramadan food, paid for by our members and people like you.",
     donate: "Donate now",
     join: "Join the team",
-    meaning: "Jukto borno is Bangla for a conjunct letter: two letters joined into one.",
     explore: "Find your way around",
     doors: {
       programs: { t: "Our programs", d: "Every program we have run, with photos and full accounts." },
@@ -173,7 +172,6 @@ export const bn: Dict = {
     body: "বাংলাদেশের একটি স্বেচ্ছাসেবী মানবিক সংগঠন। ২০২৪ সালের সেপ্টেম্বর থেকে বন্যায় ত্রাণ, শীতে উষ্ণতা আর রমজানে খাবারের জন্য আমরা ২২টি প্রোগ্রাম করেছি। খরচ দিয়েছেন আমাদের সদস্য আর আপনাদের মতো মানুষ।",
     donate: "এখনই দান করুন",
     join: "টিমে যোগ দিন",
-    meaning: "যুক্তবর্ণ মানে দুটি বর্ণ মিলে একটি বর্ণ।",
     explore: "কোথায় কী আছে",
     doors: {
       programs: { t: "আমাদের প্রোগ্রাম", d: "আমাদের সব প্রোগ্রাম, ছবি আর পুরো হিসাবসহ।" },

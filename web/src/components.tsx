@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
 import { DEMO } from "./lib/supabase";
@@ -24,6 +25,15 @@ export function Header({ page }: { page: string }) {
     ["join", t.nav.join],
     ["login", t.nav.login],
   ];
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [open]);
+  useEffect(() => { setOpen(false); }, [page]);
   const isActive = (k: string) => page === k || (k === "programs" && page === "program") || (k === "members" && page === "member");
   return (
     <header className="hdr">
@@ -46,21 +56,34 @@ export function Header({ page }: { page: string }) {
         <Link to="donate" className="btn btn-gold hdr-donate">{t.nav.donate}</Link>
         <button className="hdr-menu" aria-expanded={open} onClick={() => setOpen(true)}>{t.nav.menu}</button>
       </div>
-      {open && (
-        <div className="drawer" role="dialog" aria-modal="true" aria-label={t.nav.menu}>
-          <div className="drawer-top">
-            <div className="lang-switch">
-              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
+      {createPortal(
+        <div className={`drawer-wrap${open ? " is-open" : ""}`} inert={!open}>
+          <div className="drawer-back" onClick={() => setOpen(false)} />
+          <aside className="drawer" role="dialog" aria-modal="true" aria-label={t.nav.menu}>
+            <div className="drawer-top">
+              <Link to="home" className="drawer-logo" onClick={() => setOpen(false)}><img src={logoSmall} alt={t.org} width={48} height={61} /></Link>
+              <button className="drawer-close" onClick={() => setOpen(false)} aria-label={t.nav.close}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+            <nav className="drawer-nav" aria-label="Main">
+              {main.map(([k, l]) => (
+                <Link key={k} to={k} onClick={() => setOpen(false)} className={isActive(k) ? "on" : ""}>{l}</Link>
+              ))}
+            </nav>
+            <Link to="donate" className="btn btn-gold drawer-donate" onClick={() => setOpen(false)}>{t.nav.donate}</Link>
+            <nav className="drawer-util" aria-label="More">
+              {util.map(([k, l]) => (
+                <Link key={k} to={k} onClick={() => setOpen(false)} className={isActive(k) ? "on" : ""}>{l}</Link>
+              ))}
+            </nav>
+            <div className="drawer-lang">
+              <button aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
               <button aria-pressed={lang === "bn"} onClick={() => setLang("bn")} lang="bn">বাংলা</button>
             </div>
-            <button className="hdr-menu" onClick={() => setOpen(false)}>{t.nav.close}</button>
-          </div>
-          <nav className="drawer-nav">
-            {[...main, ["donate", t.nav.donate] as [string, string], ...util].map(([k, l]) => (
-              <Link key={k} to={k} onClick={() => setOpen(false)} className={isActive(k) ? "on" : ""}>{l}</Link>
-            ))}
-          </nav>
-        </div>
+          </aside>
+        </div>,
+        document.body,
       )}
     </header>
   );
