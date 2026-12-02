@@ -35,6 +35,7 @@ export function Header({ page }: { page: string }) {
       <div className="hdr-main wrap">
         <Link to="home" className="hdr-logo">
           <img src={logoSmall} alt={t.org} width={76} height={97} />
+          <span className="hdr-word" aria-hidden="true">JUKTO BORNO ORG</span>
         </Link>
         <nav className="hdr-nav" aria-label="Main">
           {main.map(([k, l]) => (
@@ -43,7 +44,9 @@ export function Header({ page }: { page: string }) {
         </nav>
         <Link to="settings" className={`hdr-settings${isActive("settings") ? " on" : ""}`}><GearIcon />{t.nav.settings}</Link>
         <Link to="donate" className="btn btn-gold hdr-donate">{t.nav.donate}</Link>
-        <button className="hdr-menu" aria-expanded={open} onClick={() => setOpen(true)}>{t.nav.menu}</button>
+        <button className="hdr-menu" aria-expanded={open} aria-label={t.nav.menu} onClick={() => setOpen(true)}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
       </div>
       {createPortal(
         <div className={`drawer-wrap${open ? " is-open" : ""}`} inert={!open}>

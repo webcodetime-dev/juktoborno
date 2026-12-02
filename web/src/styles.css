@@ -84,7 +84,10 @@ html:lang(bn) .h1, html:lang(bn) .h2, html:lang(bn) .phead h1, html:lang(bn) .he
 .hdr-nav a { text-decoration: none; padding: 8px 12px; font-weight: 520; font-size: 0.975rem; color: #cfc9bc; box-shadow: inset 0 -2px 0 transparent; }
 .hdr-nav a:hover { color: var(--text); }
 .hdr-nav a.on { color: var(--gold); box-shadow: inset 0 -2px 0 var(--gold); }
-.hdr-menu { display: none; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--line2); background: none; cursor: pointer; font-weight: 600; }
+.hdr-menu { display: none; width: 46px; height: 46px; padding: 0; border-radius: 999px; border: 1.5px solid var(--line2); background: none; cursor: pointer; color: var(--text); align-items: center; justify-content: center; }
+.hdr-menu:hover { border-color: var(--text); }
+.hdr-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.hdr-word { display: none; font: 800 1.25rem/1 var(--latin); font-variation-settings: "wdth" 78; letter-spacing: .01em; color: var(--text); white-space: nowrap; }
 .lang-switch { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; padding: 3px; }
 .lang-switch button { border: 0; background: none; padding: 3px 11px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); cursor: pointer; }
 .lang-switch button[aria-pressed="true"] { background: var(--gold); color: #000; }
@@ -365,7 +368,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* responsive */
 @media (max-width: 1100px) {
   .hdr-nav, .hdr-settings { display: none; }
-  .hdr-menu { display: inline-flex; align-items: center; }
+  .hdr-menu { display: inline-flex; }
+  .hdr-word { display: block; }
   .hdr-main { justify-content: space-between; }
   .hdr-donate { margin-left: auto; }
   .mgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
