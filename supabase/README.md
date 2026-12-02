@@ -7,6 +7,7 @@ Project: `juktoborno` (region ap-south-1). Migrations in `migrations/` are appli
 - `0003` fund: donations, fund invoices, dues, monthly fund, expenses, automatic bKash/Nagad matching, notifications
 - `0004` notices, meetings, attendance, duties, points, push and documents
 - `0005` hardening: internal functions not callable from the API
+- `0006` member app: chat (direct + private groups), tasks with points, daily automatic penalties and late fines
 
 ## Telegram payment bot
 
