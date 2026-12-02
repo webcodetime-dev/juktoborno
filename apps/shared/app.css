@@ -179,3 +179,11 @@ button.item { width: 100%; background: none; border-left: 0; border-right: 0; bo
 @media (min-width: 900px) { .fab { bottom: 28px; right: 28px; } }
 .auth-logo { width: 64px; justify-self: center; border-radius: 14px; background: #000; }
 @media (min-width: 900px) { .auth-logo { display: none; } }
+
+/* Google sign-in */
+.btn-google { background: #fff; color: #1f1f1f; border-color: #dadce0; }
+.btn-google:hover:not(:disabled) { background: #f8f9fa; }
+:root[data-theme="dark"] .btn-google { background: #131314; color: #e3e3e3; border-color: #8e918f; }
+:root[data-theme="dark"] .btn-google:hover:not(:disabled) { background: #1f1f20; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: .8125rem; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
