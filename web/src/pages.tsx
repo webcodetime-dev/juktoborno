@@ -474,7 +474,7 @@ export function MemberDetail({ slug }: { slug: string }) {
   const { t, num, lang } = useI18n();
   const members = useLoad(api.members);
   const m = members.data?.find((x) => x.slug === slug);
-  const duties = useLoad(() => (m ? api.duties(m.position) : Promise.resolve([])), [m?.position]);
+  const duties = useLoad(() => (m ? api.duties(m.position, m.member_id) : Promise.resolve([])), [m?.position, m?.member_id]);
   if (!members.loading && !members.error && !m) return <NotFound />;
   if (!m) return <section className="sec wrap"><Status loading={members.loading} error={members.error}>{null}</Status></section>;
   const name = pick(m, "full_name", lang);

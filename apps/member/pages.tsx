@@ -186,7 +186,7 @@ export function Fund() {
   const [tab, setTab] = useState<"mine" | "all" | "spend">("mine");
   const [paying, setPaying] = useState<Due | "fund" | null>(null);
   const d = useData(async () => {
-    const [sum, dues, invoices, payments, pay, allDues, dir, expenses] = await Promise.all([
+    const [sum, dues, invoices, payments, pay, allDues, dir, expenses, months] = await Promise.all([
       Promise.resolve(supabase.rpc("get_fund_summary")).then((r) => (r.data?.[0] ?? null) as { balance: number; received: number; spent: number } | null),
       must(supabase.from("member_dues").select("*").eq("member_id", me).order("created_at", { ascending: false })),
       must(supabase.from("fund_invoices").select("*").eq("user_id", me).order("created_at", { ascending: false })),
@@ -195,8 +195,9 @@ export function Fund() {
       must(supabase.from("member_dues").select("member_id,amount,status").in("status", ["pending", "overdue"])),
       loadDirectory(),
       must(supabase.from("fund_expenses").select("id,name,amount,expense_date").order("expense_date", { ascending: false }).limit(20)),
+      must(supabase.from("monthly_funds").select("id,year,month,amount,status").eq("member_id", me).order("year", { ascending: false }).order("month", { ascending: false })),
     ]);
-    return { sum, dues: dues as Due[], invoices: invoices as { id: string; amount: number; purpose: string; status: string; created_at: string; trx_id: string }[], payments: payments as { id: string; amount: number; status: string; created_at: string; trx_id: string }[], pay, allDues: allDues as Due[], dir, expenses: expenses as { id: string; name: string; amount: number; expense_date: string }[] };
+    return { sum, dues: dues as Due[], invoices: invoices as { id: string; amount: number; purpose: string; status: string; created_at: string; trx_id: string }[], payments: payments as { id: string; amount: number; status: string; created_at: string; trx_id: string }[], pay, allDues: allDues as Due[], dir, expenses: expenses as { id: string; name: string; amount: number; expense_date: string }[], months: months as { id: string; year: number; month: number; amount: number; status: string }[] };
   });
   const toneOf = (s: string) => (s === "approved" || s === "paid" ? "good" : s === "rejected" || s === "overdue" ? "bad" : "warn");
   const open = d.data?.dues.filter((x) => x.status === "pending" || x.status === "overdue") ?? [];
@@ -224,10 +225,23 @@ export function Fund() {
                   ))}</div>
                 )}
               </Card>
+              {d.data.months.length > 0 && (
+                <Card title={L("Monthly fund record", "মাসিক ফান্ডের হিসাব")}>
+                  <div className="month-grid">
+                    {d.data.months.map((m) => (
+                      <div key={m.id} className={`month month-${m.status === "paid" ? "paid" : "unpaid"}`}>
+                        <span>{new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { month: "short", year: "numeric" }).format(new Date(m.year, m.month - 1, 1))}</span>
+                        <strong className="money">{fmtMoney(Number(m.amount), lang)}</strong>
+                        <small>{m.status === "paid" ? L("Paid", "পরিশোধিত") : L("Unpaid", "বাকি")}</small>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
               <Card title={L("History", "ইতিহাস")}>
                 {d.data.invoices.length + d.data.payments.length === 0 ? <Empty icon="wallet" text={L("No payments yet.", "এখনো কোনো পেমেন্ট নেই।")} /> : (
                   <div className="list">
-                    {[...d.data.invoices.map((i) => ({ ...i, label: i.purpose === "monthly" ? L("Monthly fund", "মাসিক ফান্ড") : L("Fund payment", "ফান্ড পেমেন্ট") })), ...d.data.payments.map((p) => ({ ...p, label: L("Due payment", "বকেয়া পরিশোধ") }))]
+                    {[...d.data.invoices.map((i) => ({ ...i, label: i.purpose.startsWith("monthly") ? L("Monthly fund", "মাসিক ফান্ড") : L("Fund payment", "ফান্ড পেমেন্ট") })), ...d.data.payments.map((p) => ({ ...p, label: L("Due payment", "বকেয়া পরিশোধ") }))]
                       .sort((a, b) => b.created_at.localeCompare(a.created_at)).map((x) => (
                         <div key={x.id} className="item"><span className="item-main"><span className="item-title">{x.label} <span className="money">{fmtMoney(Number(x.amount), lang)}</span></span><span className="item-sub">{fmtDate(x.created_at, lang)} · TRX {x.trx_id}</span></span><Badge tone={toneOf(x.status)}>{x.status === "approved" ? L("Approved", "অনুমোদিত") : x.status === "rejected" ? L("Rejected", "বাতিল") : L("Checking", "যাচাই চলছে")}</Badge></div>
                       ))}
@@ -422,13 +436,17 @@ export function Points() {
 export function Duties() {
   const { L, lang } = usePrefs();
   const { profile, session } = useAuth();
-  const d = useData(() => must(supabase.from("principal_duties").select("*").or(`member_id.eq.${session!.user.id},and(member_id.is.null,position.eq.${JSON.stringify(profile?.position ?? "")})`).order("group_order")).then((x) => x as { id: string; title: string; bn: Record<string, string>; category: string; penalty_points: number }[]), [profile?.position]);
+  const code = profile?.member_id ? `member_code.eq.${JSON.stringify(profile.member_id)},` : "";
+  const d = useData(() => must(supabase.from("principal_duties").select("*")
+    .or(`member_id.eq.${session!.user.id},${code}and(member_id.is.null,member_code.is.null,holder_name.is.null,position.in.(${JSON.stringify(profile?.position ?? "")},"All principal members"))`)
+    .order("group_order")).then((x) => (x as { id: string; title: string; bn: Record<string, string>; category: string; penalty_points: number; position: string }[])
+    .sort((a, b) => Number(a.position === "All principal members") - Number(b.position === "All principal members"))), [profile?.position, profile?.member_id]);
   if (d.loading && !d.data) return <Loading />;
   if (!d.data?.length) return <Empty icon="list" text={L("No duties listed for your position yet.", "আপনার পদের জন্য এখনো কোনো দায়িত্ব লেখা হয়নি।")} />;
   return (
     <Card title={profile?.position || L("Your duties", "আপনার দায়িত্ব")}>
       <div className="list">{d.data.map((x, i) => (
-        <div key={x.id} className="item"><span className="rank">{fmtNum(i + 1, lang)}</span><span className="item-main"><span className="item-title">{(lang === "bn" && x.bn?.title) || x.title}</span>{x.category && <span className="item-sub">{x.category}</span>}</span>{x.penalty_points ? <Badge tone="bad">{fmtNum(x.penalty_points, lang)} {L("if missed", "না করলে")}</Badge> : null}</div>
+        <div key={x.id} className="item"><span className="rank">{fmtNum(i + 1, lang)}</span><span className="item-main"><span className="item-title">{(lang === "bn" && x.bn?.title) || x.title}</span>{x.category && <span className="item-sub">{x.category === "online" ? L("Online", "অনলাইন") : x.category === "offline" ? L("Offline", "অফলাইন") : x.category}{x.position === "All principal members" ? ` · ${L("Everyone", "সবার জন্য")}` : ""}</span>}</span>{x.penalty_points ? <Badge tone={x.penalty_points > 0 ? "good" : "bad"}>{x.penalty_points > 0 ? "+" : "−"}{fmtNum(Math.abs(x.penalty_points), lang)} {L("pts", "পয়েন্ট")}</Badge> : null}</div>
       ))}</div>
     </Card>
   );

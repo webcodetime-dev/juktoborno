@@ -293,17 +293,21 @@ export function DutiesAdmin() {
   const { L } = usePrefs();
   const positions = useData(async () => Array.from(new Set(((await must(supabase.from("profiles").select("position"))) as Row[]).map((r) => r.position).filter(Boolean))) as string[], []);
   return (
-    <Crud table="principal_duties" order={["group_order", true]} noun="duty" nounBn="দায়িত্ব" searchKeys={["title", "position", "category"]} defaults={{ penalty_points: 0, group_order: 0 }}
-      intro={<p className="lead">{L("Duties are listed under each position on the website and in members' apps. The position must match the member's English position exactly.", "দায়িত্বগুলো ওয়েবসাইট আর অ্যাপে প্রতিটি পদের নিচে দেখায়। পদের নাম সদস্যের ইংরেজি পদের সাথে হুবহু মিলতে হবে।")}
+    <Crud table="principal_duties" order={["group_order", true]} noun="duty" nounBn="দায়িত্ব" defaults={{ penalty_points: 0, group_order: 0 }}
+      searchKeys={["title", "position", "category", "member_code", "holder_name"]}
+      intro={<p className="lead">{L("A duty with a member ID shows only for that person. Without one, it shows for everyone whose English position matches exactly; use \"All principal members\" for duties everyone has. A duty written for someone without a member ID stays hidden until you add one.", "মেম্বার আইডি দেওয়া দায়িত্ব শুধু সেই সদস্যের জন্য দেখায়। আইডি না দিলে যাদের ইংরেজি পদ হুবহু মেলে তাদের সবার জন্য দেখায়; সবার দায়িত্বের জন্য \"All principal members\" লিখুন। মেম্বার আইডি নেই এমন কারো নামে লেখা দায়িত্ব আইডি না দেওয়া পর্যন্ত লুকানো থাকে।")}
         {positions.data?.length ? <> {L("Positions in use:", "ব্যবহৃত পদ:")} {positions.data.join(", ")}</> : null}</p>}
       fields={[
         { key: "position", label: ["Position", "পদ"], required: true, half: true },
-        { key: "category", label: ["Category", "বিভাগ"], half: true },
+        { key: "category", label: ["Category", "বিভাগ"], type: "select", options: [["online", "Online"], ["offline", "Offline"], ["", "—"]], half: true },
+        { key: "member_code", label: ["Only for member ID", "শুধু এই মেম্বার আইডির জন্য"], hint: "e.g. JBOPM12. Leave empty for the whole position.", half: true },
+        { key: "holder_name", label: ["Written for (name)", "যার জন্য লেখা (নাম)"], hint: "Only when the person has no member ID yet", half: true },
         { key: "title", label: ["Duty", "দায়িত্ব"], bn: true, required: true },
-        { key: "penalty_points", label: ["Points lost if missed", "না করলে কত পয়েন্ট কাটবে"], type: "number", half: true },
+        { key: "penalty_points", label: ["Points (+ for doing it, − for missing it)", "পয়েন্ট (+ করলে, − না করলে)"], type: "number", half: true },
         { key: "group_order", label: ["Order", "ক্রম"], type: "number", half: true },
       ]}
-      itemTitle={(r) => r.title} itemSub={(r) => [r.position, r.category].filter(Boolean).join(" · ")}
-      itemSide={(r) => r.penalty_points ? <Badge tone="bad">−{Math.abs(r.penalty_points)}</Badge> : null} />
+      transform={(p) => ({ ...p, member_code: (p.member_code || "").trim().toUpperCase() || null, holder_name: (p.holder_name || "").trim() || null })}
+      itemTitle={(r) => r.title} itemSub={(r) => [r.position, r.member_code || (r.holder_name ? `${r.holder_name} (${L("hidden: no member ID", "লুকানো: মেম্বার আইডি নেই")})` : ""), r.category].filter(Boolean).join(" · ")}
+      itemSide={(r) => r.penalty_points ? <Badge tone={r.penalty_points > 0 ? "good" : "bad"}>{r.penalty_points > 0 ? "+" : "−"}{Math.abs(r.penalty_points)}</Badge> : null} />
   );
 }

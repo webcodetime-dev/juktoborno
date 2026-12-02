@@ -35,10 +35,13 @@ export const api = {
 
   members: (): Promise<Member[]> => (DEMO ? wait(demo.demoMembers) : rows<Member>(supabase.rpc("get_public_members"))),
 
-  duties: (position: string): Promise<Duty[]> =>
+  // A member's duties: the ones written for them (by member ID), the ones for their whole position, then the ones for everyone.
+  duties: (position: string, memberCode?: string | null): Promise<Duty[]> =>
     DEMO
       ? wait(demo.demoDuties.filter((d) => d.position === position))
-      : rows<Duty>(supabase.from("principal_duties").select("id,position,title,bn,group_order").eq("position", position).is("member_id", null).order("group_order")),
+      : rows<Duty>(supabase.from("principal_duties").select("id,position,title,bn,group_order,member_code").is("member_id", null)
+          .or(`${memberCode ? `member_code.eq.${JSON.stringify(memberCode)},` : ""}and(member_code.is.null,holder_name.is.null,position.in.(${JSON.stringify(position)},"All principal members"))`).order("group_order"))
+          .then((d) => [...d.filter((x) => x.position !== "All principal members"), ...d.filter((x) => x.position === "All principal members")]),
 
   posts: (): Promise<Post[]> =>
     DEMO ? wait(demo.demoPosts) : rows<Post>(supabase.from("posts").select("id,title,description,image_url,facebook_url,instagram_url,posted_at,popup_enabled,popup_expires_at,bn").order("posted_at", { ascending: false })),
