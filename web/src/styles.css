@@ -110,7 +110,10 @@ html:lang(bn) .h1, html:lang(bn) .h2, html:lang(bn) .phead h1, html:lang(bn) .he
 .hero-logo img, .about-logo img, .ftr-brand img, .hdr-logo img { mix-blend-mode: lighten; }
 .lg { position: relative; aspect-ratio: 907 / 1160; }
 .lg img, .lg-suns, .lg-walker, .lg-bob { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero[data-phase="static"] .lg-sunfill, .hero[data-phase="done"] .lg-sunfill { display: none; }
+.hero[data-phase="static"] .lg-sunfill, .hero[data-phase="done"] .lg-sunfill,
+.hero[data-phase="static"] .lg-ground, .hero[data-phase="done"] .lg-ground { display: none; }
+/* black ground under the tree and the boy while the hero is yellow; its top is the logo's horizon */
+.lg-ground { position: absolute; top: 73.76%; left: -300vw; right: -300vw; height: 300vh; background: #000; }
 .hero-logo .lg img { mix-blend-mode: normal; }
 .hero[data-phase="static"] .lg { animation: rise 1.1s .1s both cubic-bezier(.2, .7, .2, 1); }
 .hero[data-phase="pre"], .hero[data-phase="run"] { cursor: default; }
@@ -118,7 +121,8 @@ html:lang(bn) .h1, html:lang(bn) .h2, html:lang(bn) .phead h1, html:lang(bn) .he
 .hero[data-phase="pre"] .lg-suns, .hero[data-phase="run"] .lg-suns,
 .hero[data-phase="pre"] .lg-walker, .hero[data-phase="run"] .lg-walker,
 .hero[data-phase="pre"] .lg-bob, .hero[data-phase="run"] .lg-bob,
-.hero[data-phase="pre"] .lg-flag, .hero[data-phase="run"] .lg-flag { will-change: transform; }
+.hero[data-phase="pre"] .lg-flag, .hero[data-phase="run"] .lg-flag,
+.hero[data-phase="pre"] .lg-leg, .hero[data-phase="run"] .lg-leg { will-change: transform; }
 .hero[data-phase="pre"] .hero-logo, .hero[data-phase="run"] .hero-logo { z-index: 1; }
 .hero[data-phase="pre"] .sunglow, .hero[data-phase="run"] .sunglow { animation: none; opacity: 0; }
 .hero[data-phase="done"] .sunglow { animation: none; }

@@ -117,3 +117,19 @@ save('text',np.where(tA[...,None]>0,a/np.maximum(tA,1e-3)[...,None],0),tA)
 ys,xs=np.where(F); cx,cy=xs.mean(),ys.mean()
 bd=F&~nd.binary_erosion(F); by,bx=np.where(bd); r=np.hypot(bx-cx,by-cy)
 print('centre %.4f %.4f  minr %.1f'%(cx/W,cy/H,r.min()))
+
+# ---- running rig for the boy (see web/src/hero.tsx): upper body + two legs pivoting at the hips
+# (run /tmp/layers/rig.py logic: cut legs below y=826, overlap from y=814, split at x=512.5)
+import numpy as np
+from PIL import Image
+b=np.asarray(Image.open('/tmp/layers/boy.png')).copy()
+H,W,_=b.shape
+yy,xx=np.mgrid[0:H,0:W]
+b[(xx>532)&(yy>838),3]=0   # stray ground-edge pixels
+CUT=826; TOP=814; SPLIT=512.5
+up=b.copy(); up[yy>=CUT,3]=0
+la=b.copy(); la[(yy<TOP)|(xx>=SPLIT),3]=0
+lb=b.copy(); lb[(yy<TOP)|(xx<SPLIT),3]=0
+for n,im in [('boy',b),('boy-up',up),('leg-a',la),('leg-b',lb)]:
+    Image.fromarray(im).save(f'/home/claude/juktoborno/web/src/assets/hero/{n}.webp','WEBP',quality=90,method=6,alpha_quality=100,lossless=False)
+print('pivot A %.4f%% %.4f%%  B %.4f%% %.4f%%'%(505.5/W*100,818/H*100,518/W*100,818/H*100))
