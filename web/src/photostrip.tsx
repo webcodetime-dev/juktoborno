@@ -67,7 +67,10 @@ function tilesFor(cuts: Cut[], width: number, h: number, gap: number, photos: nu
 
 export function PhotoStrip() {
   const photos = useLoad(api.photoStrip);
-  const list = photos.data ?? [];
+  // the demo copy shows empty panels until photos are added, so the layout can be judged
+  const DEMO_EMPTY = import.meta.env.VITE_INTRO_ALWAYS === "1";
+  const real = photos.data ?? [];
+  const list = real.length || !DEMO_EMPTY || !photos.data ? real : ["", "", "", "", "", ""];
   const box = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ w: 0, h: 0 });
@@ -176,7 +179,7 @@ export function PhotoStrip() {
           {layout && Array.from({ length: copies }, (_, k) =>
             layout.tiles.map((t, i) => (
               <div key={`${k}-${i}`} className="pstrip-tile" style={{ left: k * layout.width + t.x0, top: t.row ? layout.h + gap : 0, width: t.x1 - t.x0, height: layout.h, clipPath: t.pts }}>
-                <img src={list[t.img]} alt="" loading="lazy" decoding="async" draggable={false} />
+                {list[t.img] ? <img src={list[t.img]} alt="" loading="lazy" decoding="async" draggable={false} /> : <span className={`pstrip-empty e${t.img % 3}`} />}
               </div>
             )),
           )}
