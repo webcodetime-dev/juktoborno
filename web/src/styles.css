@@ -558,3 +558,13 @@ a.set-row:hover .set-go { transform: translateX(4px); color: var(--gold); }
 .pstrip-empty { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #2a2412, #15130c); }
 .pstrip-empty.e1 { background: linear-gradient(135deg, #3a3116, #1b170c); }
 .pstrip-empty.e2 { background: linear-gradient(135deg, #1f1d18, #0f0e0b); }
+
+/* "Our story" reel (src/storyreel.tsx) */
+.sreel-sec .h2 { margin-bottom: clamp(20px, 3vw, 32px); text-align: center; }
+.sreel { position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.sreel.grabbing { cursor: grabbing; }
+.sreel-card { position: absolute; left: 0; top: 4px; display: block; border-radius: 12px; overflow: hidden; background: #000; transform-origin: 50% 50%; will-change: transform; -webkit-user-drag: none; }
+.sreel-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.sreel-img { display: block; width: 100%; height: 100%; }
+.sreel-img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.sreel-blank { display: grid; place-items: center; width: 100%; height: 100%; padding: 16px; text-align: center; background: var(--s2); font-weight: 650; }

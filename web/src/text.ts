@@ -12,6 +12,7 @@ export const en = {
     donate: "Donate now",
     join: "Join the team",
     explore: "Find your way around",
+    ourStory: "Our story",
     doors: {
       programs: { t: "Our programs", d: "Every program we have run, with photos and full accounts." },
       members: { t: "Principal members", d: "The people who run the organization, each with a public profile." },
@@ -175,6 +176,7 @@ export const bn: Dict = {
     donate: "এখনই দান করুন",
     join: "টিমে যোগ দিন",
     explore: "কোথায় কী আছে",
+    ourStory: "আমাদের গল্প",
     doors: {
       programs: { t: "আমাদের প্রোগ্রাম", d: "আমাদের সব প্রোগ্রাম, ছবি আর পুরো হিসাবসহ।" },
       members: { t: "প্রিন্সিপাল মেম্বার", d: "যাঁরা সংগঠন চালান, প্রত্যেকের আলাদা প্রোফাইল।" },

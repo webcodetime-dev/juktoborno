@@ -9,6 +9,7 @@ import type { Kind, Member, Post, Program } from "./lib/types";
 import logoFull from "./assets/logo-full.webp";
 import { Hero } from "./hero";
 import { PhotoStrip } from "./photostrip";
+import { StoryReel } from "./storyreel";
 import coverMember from "./assets/cover-member.webp";
 
 const KIND_LABEL: Record<Kind, { en: string; bn: string }> = {
@@ -180,25 +181,9 @@ export function Home() {
       </section>
 
       {stories.data && stories.data.stories.length > 0 && (
-        <section className="sec wrap">
-          {[...stories.data.groups, { id: "", title: t.common.stories, subtitle: "", bn: { title: t.common.stories }, position: 999 }].map((g) => {
-            const list = stories.data!.stories.filter((s) => (s.group_id ?? "") === g.id);
-            if (!list.length) return null;
-            return (
-              <div key={g.id || "none"} className="story-group">
-                <h2 className="h2">{pick(g, "title", lang)}</h2>
-                {g.subtitle && <p className="lead">{pick(g, "subtitle", lang)}</p>}
-                <div className="pgrid">
-                  {list.map((s) => (
-                    <Link key={s.id} to={`story-${s.id}`} className="pcard">
-                      {s.image_url ? <div className="cover cover-photo"><img src={s.image_url} alt="" loading="lazy" /></div> : <Cover kind="other" />}
-                      <div className="pcard-body"><h3>{pick(s, "title", lang)}</h3><p>{pick(s, "subtitle", lang)}</p></div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+        <section className="sec sreel-sec">
+          <h2 className="h2 wrap">{t.home.ourStory}</h2>
+          <StoryReel stories={[...stories.data.groups.map((g) => g.id), ""].flatMap((gid) => stories.data!.stories.filter((s) => (s.group_id ?? "") === gid))} />
         </section>
       )}
 
