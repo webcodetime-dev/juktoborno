@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import qrcode from "qrcode-generator";
 import { createPortal } from "react-dom";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
@@ -223,7 +224,29 @@ export function Frame({ src, alt, mono, className = "" }: { src?: string; alt: s
   );
 }
 
-export function MemberCard({ name, role, id, since, mono, photo }: { name: string; role: string; id: string; since: string; mono: string; photo?: string | null }) {
+/** Public address of a member's profile; QR codes always point at the live site. */
+export const profileUrl = (slug: string) => `https://juktoborno.org/members/${encodeURIComponent(slug)}`;
+
+/** A QR code drawn as SVG (black on a white quiet zone), scannable from a screen or print. */
+export function QR({ value, label, className = "" }: { value: string; label: string; className?: string }) {
+  const { n, d } = useMemo(() => {
+    const q = qrcode(0, "M");
+    q.addData(value);
+    q.make();
+    const n = q.getModuleCount();
+    let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    return { n, d };
+  }, [value]);
+  return (
+    <svg className={`qrsvg ${className}`} viewBox={`-2 -2 ${n + 4} ${n + 4}`} role="img" aria-label={label} shapeRendering="crispEdges">
+      <rect x={-2} y={-2} width={n + 4} height={n + 4} fill="#fff" />
+      <path d={d} fill="#000" />
+    </svg>
+  );
+}
+
+export function MemberCard({ name, role, id, since, mono, photo, qr }: { name: string; role: string; id: string; since: string; mono: string; photo?: string | null; qr?: string }) {
   const { t } = useI18n();
   return (
     <div className="idcard" aria-label={`${t.members.card}: ${name}, ${id}`}>
@@ -244,7 +267,7 @@ export function MemberCard({ name, role, id, since, mono, photo }: { name: strin
       </div>
       <div className="idcard-foot">
         <span>{since && <>{t.members.since} {since}</>}</span>
-        <span className="idcard-qr" aria-hidden="true" />
+        {qr ? <QR value={qr} label={t.members.share} className="idcard-qr" /> : <span className="idcard-qr" aria-hidden="true" />}
       </div>
     </div>
   );

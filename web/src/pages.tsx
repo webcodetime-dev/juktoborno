@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
-import { Cover, Field, Frame, LangSwitch, MemberCard, PageHead, Sent } from "./components";
+import { Cover, Field, Frame, LangSwitch, MemberCard, PageHead, QR, Sent, profileUrl } from "./components";
 import { api, useLoad } from "./lib/api";
 import { DEMO, supabase } from "./lib/supabase";
 import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
@@ -26,6 +26,8 @@ function firstGrapheme(s: string) {
 }
 const monoFor = (m: Member) => firstGrapheme(String(m.bn?.position || m.position || m.full_name || "য"));
 const roleBn = (m: Member) => String(m.bn?.position || m.position);
+/** The position in the language the visitor chose. */
+const roleIn = (m: Member, lang: string) => (lang === "bn" ? roleBn(m) : m.position || roleBn(m));
 
 /* ---------- shared ---------- */
 
@@ -423,38 +425,36 @@ export function ProgramDetail({ slug }: { slug: string }) {
 export function Members() {
   const { t, lang } = useI18n();
   const members = useLoad(api.members);
-  const [lead, ...rest] = members.data ?? [];
+  const list = members.data ?? [];
   return (
     <>
       <PageHead title={t.members.title} lead={t.members.lead} ghost="সদস্য" />
       <section className="sec wrap">
-        <Status loading={members.loading} error={members.error} empty={!lead} emptyText={t.common.noMembers}>
-          {lead && (
-            <Link to={`member-${lead.slug}`} className="roster-lead">
-              <Frame src={lead.avatar_url ?? undefined} alt={pick(lead, "full_name", lang)} mono={monoFor(lead)} className="frame-lead" />
-              <div className="roster-lead-copy">
-                <span className="role-bn" lang="bn">{roleBn(lead)}</span>
-                <h2 className="roster-lead-name">{pick(lead, "full_name", lang)}</h2>
-                <p className="roster-lead-role">{lang === "en" && lead.position}<span className="idtext">{lead.member_id}</span></p>
-                {lead.bio && <p className="lead">{pick(lead, "bio", lang)}</p>}
-                <span className="tlink">{t.members.open}</span>
-              </div>
-            </Link>
-          )}
-          {rest.length > 0 && (
-            <ul className="roster">
-              {rest.map((m) => (
+        <Status loading={members.loading} error={members.error} empty={!list.length} emptyText={t.common.noMembers}>
+          <ul className="pmgrid">
+            {list.map((m) => {
+              const name = pick(m, "full_name", lang);
+              return (
                 <li key={m.slug}>
-                  <Link to={`member-${m.slug}`} className="rcard">
-                    <Frame src={m.avatar_url ?? undefined} alt={pick(m, "full_name", lang)} mono={monoFor(m)} />
-                    <span className="rcard-role-bn" lang="bn">{roleBn(m)}</span>
-                    <span className="rcard-name">{pick(m, "full_name", lang)}</span>
-                    <span className="rcard-role">{lang === "en" && m.position}<span className="idtext">{m.member_id}</span></span>
+                  <Link to={`member-${m.slug}`} className="pmcard">
+                    <span className="pmcard-cover" style={{ backgroundImage: `url(${m.landscape_image || coverMember})` }} />
+                    <span className="pmcard-body">
+                      <span className="pmcard-avatar">
+                        {m.avatar_url ? <img src={m.avatar_url} alt="" loading="lazy" /> : <span lang="bn">{monoFor(m)}</span>}
+                      </span>
+                      <span className="pmcard-role" lang={lang}>{roleIn(m, lang)}</span>
+                      <span className="pmcard-name">{name}</span>
+                      {m.member_id && <span className="pmpmcard-id idtext">{m.member_id}</span>}
+                    </span>
+                    <span className="pmcard-foot">
+                      <span className="tlink">{t.members.view}</span>
+                      <QR value={profileUrl(m.slug)} label={`${t.members.share}: ${name}`} className="pmcard-qr" />
+                    </span>
                   </Link>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
         </Status>
         <p className="verify-cta"><Link to="verify" className="tlink">{t.members.verifyCta}</Link></p>
       </section>
@@ -485,7 +485,7 @@ export function MemberDetail({ slug }: { slug: string }) {
         <div className="pf-id">
           <span className="badge"><i aria-hidden="true" />{t.members.verified}</span>
           <h1 className="pf-name">{name}</h1>
-          <p className="pf-role"><span lang="bn" className="role-bn">{roleBn(m)}</span>{roleBn(m) !== m.position && <span>{m.position}</span>}</p>
+          <p className="pf-role"><span lang={lang} className="role-bn">{roleIn(m, lang)}</span></p>
           <div className="pf-links">
             {links.filter(([, u]) => u).map(([l, u]) => <a key={l} href={u} target={u.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{l}</a>)}
             {m.phone && <span className="muted">{m.phone}</span>}
@@ -504,7 +504,7 @@ export function MemberDetail({ slug }: { slug: string }) {
             </>
           )}
           <dl className="info">
-            <div><dt>{t.members.info.role}</dt><dd>{lang === "bn" ? roleBn(m) : m.position}</dd></div>
+            <div><dt>{t.members.info.role}</dt><dd>{roleIn(m, lang)}</dd></div>
             {m.member_id && <div><dt>{t.members.info.id}</dt><dd className="mono-id">{m.member_id}</dd></div>}
             {since && <div><dt>{t.members.info.joined}</dt><dd>{since}</dd></div>}
             {m.blood_group && <div><dt>{t.members.info.blood}</dt><dd>{m.blood_group}</dd></div>}
@@ -512,7 +512,11 @@ export function MemberDetail({ slug }: { slug: string }) {
         </div>
         <aside className="pf-side">
           <h2 className="h4">{t.members.card}</h2>
-          <MemberCard name={name} role={lang === "bn" ? roleBn(m) : m.position} id={m.member_id ?? ""} since={since} mono={monoFor(m)} photo={m.avatar_url} />
+          <MemberCard name={name} role={roleIn(m, lang)} id={m.member_id ?? ""} since={since} mono={monoFor(m)} photo={m.avatar_url} qr={profileUrl(m.slug)} />
+          <div className="pf-qr">
+            <QR value={profileUrl(m.slug)} label={`${t.members.share}: ${name}`} />
+            <p>{t.members.share}</p>
+          </div>
         </aside>
       </section>
     </>

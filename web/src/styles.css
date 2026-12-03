@@ -570,3 +570,27 @@ a.set-row:hover .set-go { transform: translateX(4px); color: var(--gold); }
 .sreel-blank { display: grid; place-items: center; width: 100%; height: 100%; padding: 16px; text-align: center; background: var(--s2); font-weight: 650; }
 .about-cards .h2 { margin-bottom: 10px; }
 .about-cards .lead { margin: 0 0 28px; max-width: 62ch; }
+
+/* principal member cards: cover photo, round profile photo, QR */
+.pmgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.pmcard { position: relative; display: flex; flex-direction: column; height: 100%; text-decoration: none; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #0a0a0a; transition: border-color .25s, transform .25s; }
+.pmcard:hover { border-color: rgba(242, 194, 48, .6); transform: translateY(-3px); }
+.pmcard-cover { display: block; aspect-ratio: 2 / 1; background: #151515 center 28% / cover no-repeat; }
+.pmcard-body { display: grid; justify-items: start; gap: 4px; padding: 0 22px 18px; flex: 1; }
+.pmcard-avatar { width: 104px; height: 104px; margin-top: -54px; margin-bottom: 10px; border-radius: 50%; overflow: hidden; border: 4px solid #0a0a0a; outline: 1.5px solid rgba(242, 194, 48, .7); background: radial-gradient(circle at 50% 35%, #2a2412, #0a0906); display: grid; place-items: center; }
+.pmcard-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pmcard-avatar span { font-family: var(--art); color: var(--gold); font-size: 2.6rem; line-height: 1; padding-top: .15em; }
+.pmcard-role { color: var(--gold); font-weight: 650; font-size: .975rem; }
+.pmcard-role:lang(bn) { font-family: var(--art); font-weight: 400; font-size: 1.35rem; line-height: 1.3; }
+.pmcard-name { font-size: 1.45rem; font-weight: 700; font-variation-settings: "wdth" 84; line-height: 1.15; }
+html:lang(bn) .pmcard-name { line-height: 1.35; }
+.pmcard-id { color: var(--muted); font-size: .9rem; }
+.pmcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px 18px; border-top: 1px solid var(--line); }
+.pmcard-qr { width: 64px; height: 64px; border-radius: 6px; flex: none; }
+@media (max-width: 1000px) { .pmgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .pmgrid { grid-template-columns: 1fr; } }
+.pf-role .role-bn:lang(en) { font-family: var(--latin); font-weight: 700; font-size: clamp(1.3rem, 2.2vw, 1.7rem); }
+.pf-qr { margin-top: 22px; display: flex; align-items: center; gap: 16px; }
+.pf-qr .qrsvg { width: 132px; height: 132px; border-radius: 8px; flex: none; }
+.pf-qr p { color: var(--muted); font-size: .95rem; }
+.idcard-qr.qrsvg { background: none; opacity: 1; }
