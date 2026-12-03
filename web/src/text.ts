@@ -87,6 +87,9 @@ export const en = {
     card: "Member card",
     cardType: "Principal member",
     since: "Since",
+    teamCaption: "Together in one frame: the principal members who run Jukto Borno.",
+    teamTitle: "Our principal members",
+    count: "{n} members",
     open: "View profile",
     photo: "Photo",
   },
@@ -251,6 +254,9 @@ export const bn: Dict = {
     card: "মেম্বার কার্ড",
     cardType: "প্রিন্সিপাল মেম্বার",
     since: "সদস্য",
+    teamCaption: "এক ফ্রেমে সবাই: যুক্তবর্ণ সংঘ যাঁরা চালান, সেই প্রিন্সিপাল মেম্বাররা।",
+    teamTitle: "আমাদের প্রিন্সিপাল মেম্বার",
+    count: "{n} জন সদস্য",
     open: "প্রোফাইল দেখুন",
     photo: "ছবি",
   },
@@ -332,5 +338,6 @@ export const defaultSettings = {
   bkash: "", nagad: "", rocket: "", qr_image: "", phone: "", email: "", address: "", map_embed: "",
   facebook: "", instagram: "", youtube: "", whatsapp: "", linkedin: "",
   fund_manual: "", fund_manual_balance: "", fund_manual_received: "", fund_manual_spent: "",
+  team_photo: "",
 };
 export type Settings = typeof defaultSettings;

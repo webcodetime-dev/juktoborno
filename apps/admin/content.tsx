@@ -110,6 +110,7 @@ export function SiteText() {
 
 const SETTING_LABELS: Record<string, [string, string, string?]> = {
   bkash: ["bKash number", "বিকাশ নাম্বার"], nagad: ["Nagad number", "নগদ নাম্বার"], rocket: ["Rocket number", "রকেট নাম্বার"], qr_image: ["Payment QR code", "পেমেন্ট QR কোড"],
+  team_photo: ["Team photo on the Principal members page", "Principal members পেজের দলের ছবি", "Leave empty to use the current group photo"],
   phone: ["Phone", "ফোন"], email: ["Email", "ইমেইল"], address: ["Address", "ঠিকানা"], map_embed: ["Google Maps embed link", "গুগল ম্যাপ এমবেড লিংক", "Google Maps › Share › Embed a map › copy the src link"],
   facebook: ["Facebook page", "ফেসবুক পেজ"], instagram: ["Instagram", "ইনস্টাগ্রাম"], youtube: ["YouTube", "ইউটিউব"], whatsapp: ["WhatsApp link", "হোয়াটসঅ্যাপ লিংক"], linkedin: ["LinkedIn", "লিংকডইন"],
   fund_manual: ["Show fund numbers typed below instead of the automatic ones", "স্বয়ংক্রিয় হিসাবের বদলে নিচের সংখ্যা দেখান", "Type yes to turn on, leave empty for automatic"],
@@ -128,7 +129,7 @@ export function SiteSettings() {
   const save = async () => {
     setBusy(true);
     try {
-      await must(supabase.from("site_content").upsert(keys.map((k) => ({ key: `settings.${k}`, page: "settings", kind: k === "qr_image" ? "image" : "text", label: k, en: v[k] ?? "", bn: "", updated_by: session?.user.id, updated_at: new Date().toISOString() }))));
+      await must(supabase.from("site_content").upsert(keys.map((k) => ({ key: `settings.${k}`, page: "settings", kind: k === "qr_image" || k === "team_photo" ? "image" : "text", label: k, en: v[k] ?? "", bn: "", updated_by: session?.user.id, updated_at: new Date().toISOString() }))));
       toast(L("Settings saved", "সেটিংস সেভ হয়েছে"));
       res.reload();
     } catch (e) { toast((e as Error).message, "bad"); }
@@ -139,6 +140,7 @@ export function SiteSettings() {
     ["Contact", "যোগাযোগ", ["phone", "email", "address", "map_embed"]],
     ["Social links", "সোশ্যাল লিংক", ["facebook", "instagram", "youtube", "whatsapp", "linkedin"]],
     ["Fund box on the home page", "হোম পেজের ফান্ড বক্স", ["fund_manual", "fund_manual_balance", "fund_manual_received", "fund_manual_spent"]],
+    ["Photos", "ছবি", ["team_photo"]],
   ];
   if (res.loading) return <Loading />;
   if (res.error) return <Failed onRetry={res.reload} />;
@@ -150,9 +152,9 @@ export function SiteSettings() {
             {ks.map((k) => {
               const [le, lb, hint] = SETTING_LABELS[k] ?? [k, k];
               return (
-                <div key={k} className={k === "qr_image" || k === "map_embed" || k === "fund_manual" ? "full" : ""}>
+                <div key={k} className={k === "qr_image" || k === "team_photo" || k === "map_embed" || k === "fund_manual" ? "full" : ""}>
                   <Field label={L(le, lb)} hint={hint}>
-                    {k === "qr_image" ? <ImageInput bucket="site" value={v[k] || null} onChange={(u) => setV((x) => ({ ...x, [k]: u ?? "" }))} />
+                    {k === "qr_image" || k === "team_photo" ? <ImageInput bucket="site" value={v[k] || null} onChange={(u) => setV((x) => ({ ...x, [k]: u ?? "" }))} />
                       : <input value={v[k] ?? ""} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} inputMode={["bkash", "nagad", "rocket", "phone"].includes(k) ? "tel" : undefined} />}
                   </Field>
                 </div>

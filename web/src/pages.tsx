@@ -423,13 +423,27 @@ export function ProgramDetail({ slug }: { slug: string }) {
 /* ---------- Members ---------- */
 
 export function Members() {
-  const { t, lang } = useI18n();
+  const { t, lang, num, settings } = useI18n();
   const members = useLoad(api.members);
   const list = members.data ?? [];
+  const teamPhoto = settings.team_photo || "/media/team.webp";
   return (
     <>
       <PageHead title={t.members.title} lead={t.members.lead} ghost="সদস্য" />
+      <section className="wrap team">
+        <figure className="team-fig">
+          <img src={teamPhoto} alt={t.members.teamCaption} width={2000} height={1172} />
+          <figcaption>
+            <span className="team-mark" lang="bn" aria-hidden="true">যুক্তবর্ণ</span>
+            <span>{t.members.teamCaption}</span>
+          </figcaption>
+        </figure>
+      </section>
       <section className="sec wrap">
+        <div className="sec-head team-head">
+          <h2 className="h2">{t.members.teamTitle}</h2>
+          {list.length > 0 && <span className="team-count">{t.members.count.replace("{n}", num(list.length))}</span>}
+        </div>
         <Status loading={members.loading} error={members.error} empty={!list.length} emptyText={t.common.noMembers}>
           <ul className="pmgrid">
             {list.map((m) => {
