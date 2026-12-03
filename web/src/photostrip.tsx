@@ -13,7 +13,7 @@ import { api, useLoad } from "./lib/api";
 interface Cut { xt: number; xb: number; row: 0 | 1 | 2 } // row 2 = crosses both rows
 interface Tile { x0: number; x1: number; row: 0 | 1; pts: string; img: number }
 
-const SPEED = 38; // px per second while drifting
+const SPEED = 42; // px per second while drifting
 
 // small deterministic random, so the pattern is the same on every visit
 function rng(seed: number) {
@@ -30,9 +30,9 @@ function makeBlock(intervals: number) {
   const slants = [0.95, -0.35, 0.4, -0.55, 0.25, -0.8, 0.5, -0.3];
   let x = 0;
   for (let i = 0; i < intervals; i++) {
-    const s = slants[i % slants.length] * (0.85 + r() * 0.3);
+    const s = slants[i % slants.length] * 0.6 * (0.85 + r() * 0.3);
     cuts.push({ xt: x + Math.max(0, s), xb: x + Math.max(0, -s), row: 2 });
-    const span = 2.5 + r() * 0.9;
+    const span = 1.45 + r() * 0.6;
     const mid = x + span * (0.42 + r() * 0.2) + Math.abs(s) / 2;
     cuts.push({ xt: mid, xb: mid, row: i % 2 === 0 ? 1 : 0 });
     x += span + Math.abs(s);
@@ -80,7 +80,7 @@ export function PhotoStrip() {
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
-      setDims({ w, h: Math.round(Math.min(220, Math.max(112, w * 0.15))) });
+      setDims({ w, h: Math.round(Math.min(124, Math.max(70, w * 0.075))) });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -88,12 +88,12 @@ export function PhotoStrip() {
     return () => ro.disconnect();
   }, [list.length > 0]);
 
-  const gap = 6;
+  const gap = 5;
   const layout = useMemo(() => {
     if (!dims.w || !list.length) return null;
     const h = dims.h;
     // enough panels for every photo, and a block at least as wide as the screen
-    const need = Math.max(Math.ceil(list.length / 3), Math.ceil(dims.w / (3.3 * h)) + 1, 3);
+    const need = Math.max(Math.ceil(list.length / 3), Math.ceil(dims.w / (1.9 * h)) + 1, 3);
     const b = makeBlock(need);
     const cuts = b.cuts.map((c) => ({ ...c, xt: c.xt * h, xb: c.xb * h }));
     const width = b.width * h;
@@ -184,7 +184,6 @@ export function PhotoStrip() {
             )),
           )}
         </div>
-        {layout && <div className="pstrip-label" style={{ height: layout.h, width: Math.round(layout.h * 0.95) }} lang="bn">ছবি</div>}
       </div>
     </section>
   );
