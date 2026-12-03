@@ -63,7 +63,7 @@ export interface Post {
 }
 
 export interface Story { id: string; group_id: string | null; title: string; subtitle: string; description: string; image_url: string | null; bn: BnFields; position: number }
-export interface StoryGroup { id: string; title: string; subtitle: string; bn: BnFields; position: number }
+export interface StoryGroup { id: string; title: string; subtitle: string; bn: BnFields; position: number; placement?: "home" | "about" }
 
 export interface Fund { received: number; spent: number; balance: number; supporters_week: number; last_updated: string | null }
 export interface Donor { donor_name: string; amount: number; approved_at: string }

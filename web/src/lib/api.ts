@@ -62,7 +62,7 @@ export const api = {
   stories: async (): Promise<{ groups: StoryGroup[]; stories: Story[] }> => {
     if (DEMO) return wait({ groups: demo.demoGroups, stories: demo.demoStories });
     const [groups, stories] = await Promise.all([
-      rows<StoryGroup>(supabase.from("section_groups").select("id,title,subtitle,bn,position").order("position")),
+      rows<StoryGroup>(supabase.from("section_groups").select("id,title,subtitle,bn,position,placement").order("position")),
       rows<Story>(supabase.from("sections").select("id,group_id,title,subtitle,description,image_url,bn,position").order("position")),
     ]);
     return { groups, stories };

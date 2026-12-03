@@ -199,7 +199,7 @@ main > :last-child.sec { padding-bottom: clamp(56px, 8vw, 104px); }
 
 /* program cards */
 .pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
-.pcard { text-decoration: none; display: grid; gap: 18px; }
+.pcard { text-decoration: none; display: grid; gap: 18px; align-content: start; }
 .pcard-kind { color: var(--gold); font-size: 0.875rem; font-weight: 600; }
 .pcard h3 { font-size: 1.375rem; font-variation-settings: "wdth" 86; line-height: 1.2; margin: 4px 0 8px; }
 .pcard:hover h3 { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 5px; }
@@ -568,3 +568,5 @@ a.set-row:hover .set-go { transform: translateX(4px); color: var(--gold); }
 .sreel-img { display: block; width: 100%; height: 100%; }
 .sreel-img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .sreel-blank { display: grid; place-items: center; width: 100%; height: 100%; padding: 16px; text-align: center; background: var(--s2); font-weight: 650; }
+.about-cards .h2 { margin-bottom: 10px; }
+.about-cards .lead { margin: 0 0 28px; max-width: 62ch; }

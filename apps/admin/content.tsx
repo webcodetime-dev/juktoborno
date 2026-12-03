@@ -267,9 +267,14 @@ export function Stories() {
     <div className="stack">
       <Tabs value={tab} onChange={setTab} items={[["stories", L("Stories", "গল্প")], ["groups", L("Story groups", "গল্পের গ্রুপ")]]} />
       {tab === "groups" ? (
-        <Crud key="g" table="section_groups" order={["position", true]} noun="group" nounBn="গ্রুপ" defaults={{ position: 0 }}
-          fields={[{ key: "title", label: ["Group title", "গ্রুপের নাম"], bn: true, required: true }, { key: "subtitle", label: ["Subtitle", "সাবটাইটেল"], bn: true }, { key: "position", label: ["Order", "ক্রম"], type: "number", half: true }]}
-          itemTitle={(r) => r.title} itemSub={(r) => r.subtitle} />
+        <Crud key="g" table="section_groups" order={["position", true]} noun="group" nounBn="গ্রুপ" defaults={{ position: 0, placement: "home" }}
+          fields={[
+            { key: "title", label: ["Group title", "গ্রুপের নাম"], bn: true, required: true },
+            { key: "subtitle", label: ["Subtitle", "সাবটাইটেল"], bn: true },
+            { key: "placement", label: ["Where it shows", "কোথায় দেখাবে"], type: "select", options: [["home", L("Home page, moving 'Our story' row", "হোম পেজ, চলমান 'Our story' সারি")], ["about", L("About page, as cards above 'What we do'", "About পেজ, 'What we do'-এর উপরে কার্ড হিসেবে")]], half: true },
+            { key: "position", label: ["Order", "ক্রম"], type: "number", half: true },
+          ]}
+          itemTitle={(r) => r.title} itemSub={(r) => `${r.placement === "about" ? L("About page", "About পেজ") : L("Home page", "হোম পেজ")}${r.subtitle ? " · " + r.subtitle : ""}`} />
       ) : groups.loading ? <Loading /> : (
         <Crud key="s" table="sections" order={["position", true]} noun="story" nounBn="গল্প" defaults={{ position: 0, group_id: groups.data?.[0]?.id ?? null }}
           fields={[

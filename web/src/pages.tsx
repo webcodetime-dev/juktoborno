@@ -180,10 +180,10 @@ export function Home() {
         </div>
       </section>
 
-      {stories.data && stories.data.stories.length > 0 && (
+      {stories.data && stories.data.stories.some((s) => stories.data!.groups.find((g) => g.id === s.group_id)?.placement !== "about") && (
         <section className="sec sreel-sec">
           <h2 className="h2 wrap">{t.home.ourStory}</h2>
-          <StoryReel stories={[...stories.data.groups.map((g) => g.id), ""].flatMap((gid) => stories.data!.stories.filter((s) => (s.group_id ?? "") === gid))} />
+          <StoryReel stories={[...stories.data.groups.filter((g) => g.placement !== "about").map((g) => g.id), ""].flatMap((gid) => stories.data!.stories.filter((s) => (s.group_id ?? "") === gid))} />
         </section>
       )}
 
@@ -224,6 +224,10 @@ export function About() {
   const programs = useLoad(() => api.programs("completed"));
   const kinds: Kind[] = ["flood", "winter", "ramadan"];
   const count = (k: Kind) => programs.data?.filter((p) => p.kind === k).length ?? 0;
+  const stories = useLoad(api.stories);
+  const aboutGroups = (stories.data?.groups ?? []).filter((g) => g.placement === "about")
+    .map((g) => ({ g, list: stories.data!.stories.filter((s) => s.group_id === g.id) }))
+    .filter((x) => x.list.length > 0);
   return (
     <>
       <PageHead title={t.about.title} lead={t.about.lead} ghost="আমরা" />
@@ -238,6 +242,21 @@ export function About() {
           <img src={logoFull} alt={t.org} width={907} height={1160} />
         </figure>
       </section>
+
+      {aboutGroups.map(({ g, list }) => (
+        <section key={g.id} className="sec wrap about-cards">
+          <h2 className="h2">{pick(g, "title", lang)}</h2>
+          {g.subtitle && <p className="lead">{pick(g, "subtitle", lang)}</p>}
+          <div className="pgrid">
+            {list.map((s) => (
+              <Link key={s.id} to={`story-${s.id}`} className="pcard">
+                {s.image_url ? <div className="cover cover-photo"><img src={s.image_url} alt="" loading="lazy" /></div> : <Cover kind="other" />}
+                <div className="pcard-body"><h3>{pick(s, "title", lang)}</h3><p>{pick(s, "subtitle", lang)}</p></div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="sec wrap">
         <h2 className="h2">{t.about.workTitle}</h2>
