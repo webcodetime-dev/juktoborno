@@ -17,6 +17,19 @@ export const api = {
   content: (): Promise<ContentRow[]> =>
     DEMO ? wait(demo.demoContent) : rows<ContentRow>(supabase.from("site_content").select("key,en,bn")),
 
+  /** Photos for the home page strip: the admin's list, else covers and galleries of completed programs. */
+  photoStrip: async (): Promise<string[]> => {
+    if (!DEMO) {
+      const { data } = await supabase.from("site_content").select("en").eq("key", "photos.strip").maybeSingle();
+      try {
+        const list = JSON.parse((data as { en?: string } | null)?.en || "[]");
+        if (Array.isArray(list) && list.length) return list.filter((u) => typeof u === "string" && u);
+      } catch { /* fall back below */ }
+    }
+    const progs = await api.programs("completed");
+    return progs.flatMap((p) => [p.cover_image, ...(Array.isArray(p.gallery) ? p.gallery : [])]).filter((u): u is string => !!u);
+  },
+
   programs: (type?: "completed" | "upcoming"): Promise<Program[]> => {
     if (DEMO) return wait(demo.demoPrograms.filter((p) => !type || p.type === type));
     let q = supabase.from("programs").select(PROGRAM_COLS).order("program_date", { ascending: type === "upcoming", nullsFirst: false }).order("position");

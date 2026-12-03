@@ -7,7 +7,7 @@ import { supabase } from "@shared/supabase";
 import logo from "@shared/assets/logo-small.webp";
 import { taka } from "./kit";
 import { Applications, Members } from "./members";
-import { DutiesAdmin, Posts, Programs, SiteSettings, SiteText, Stories } from "./content";
+import { DutiesAdmin, PhotoStripAdmin, Posts, Programs, SiteSettings, SiteText, Stories } from "./content";
 import { Finance } from "./finance";
 import { APP, AppRules, Groups, MeetingsAdmin, NoticesAdmin, Notify, PointsAdmin, TasksAdmin } from "./org";
 
@@ -30,6 +30,7 @@ const PAGES: Page[] = [
   { path: "/site-text", icon: "edit", en: "Website text", bn: "ওয়েবসাইটের লেখা", roles: ["it_web_secretary"], view: () => <SiteText />, group: "site" },
   { path: "/programs", icon: "image", en: "Programs", bn: "প্রোগ্রাম", roles: ["writer"], view: () => <Programs />, group: "site" },
   { path: "/posts", icon: "megaphone", en: "Updates & popup", bn: "আপডেট ও পপআপ", roles: ["writer"], view: () => <Posts />, group: "site" },
+  { path: "/photos", icon: "image", en: "Home photo strip", bn: "হোমের ছবির সারি", roles: ["it_web_secretary"], view: () => <PhotoStripAdmin />, group: "site" },
   { path: "/stories", icon: "list", en: "Home stories", bn: "হোমের গল্প", roles: ["dos"], view: () => <Stories />, group: "site" },
   { path: "/site-settings", icon: "globe", en: "Payment & contact info", bn: "পেমেন্ট ও যোগাযোগ তথ্য", roles: ["it_web_secretary"], view: () => <SiteSettings />, group: "site" },
   { path: "/rules", icon: "settings", en: "Fund & task rules", bn: "ফান্ড ও টাস্কের নিয়ম", roles: [], view: () => <AppRules />, group: "money" },

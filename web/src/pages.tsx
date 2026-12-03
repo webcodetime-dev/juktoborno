@@ -8,6 +8,7 @@ import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
 import type { Kind, Member, Post, Program } from "./lib/types";
 import logoFull from "./assets/logo-full.webp";
 import { Hero } from "./hero";
+import { PhotoStrip } from "./photostrip";
 import coverMember from "./assets/cover-member.webp";
 
 const KIND_LABEL: Record<Kind, { en: string; bn: string }> = {
@@ -161,6 +162,7 @@ export function Home() {
   return (
     <>
       <Hero />
+      <PhotoStrip />
 
       <section className="sec wrap">
         <h2 className="h2">{t.home.explore}</h2>

@@ -5,7 +5,7 @@ import { must, supabase } from "@shared/supabase";
 import { useAuth, useData, usePrefs, useToast } from "@shared/core";
 import { Badge, Card, Empty, Failed, Field, Loading, Tabs } from "@shared/ui";
 import { Icon } from "@shared/icons";
-import { Crud, ImageInput, day, loadPrograms, taka, type FieldDef, type Row } from "./kit";
+import { Crud, GalleryInput, ImageInput, day, loadPrograms, taka, type FieldDef, type Row } from "./kit";
 
 const SITE = "https://juktoborno.org";
 
@@ -309,5 +309,46 @@ export function DutiesAdmin() {
       transform={(p) => ({ ...p, member_code: (p.member_code || "").trim().toUpperCase() || null, holder_name: (p.holder_name || "").trim() || null })}
       itemTitle={(r) => r.title} itemSub={(r) => [r.position, r.member_code || (r.holder_name ? `${r.holder_name} (${L("hidden: no member ID", "লুকানো: মেম্বার আইডি নেই")})` : ""), r.category].filter(Boolean).join(" · ")}
       itemSide={(r) => r.penalty_points ? <Badge tone={r.penalty_points > 0 ? "good" : "bad"}>{r.penalty_points > 0 ? "+" : "−"}{Math.abs(r.penalty_points)}</Badge> : null} />
+  );
+}
+
+/* ---------- Home photo strip ---------- */
+
+export function PhotoStripAdmin() {
+  const { L } = usePrefs();
+  const { session } = useAuth();
+  const toast = useToast();
+  const [list, setList] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const res = useData(async () => (await must(supabase.from("site_content").select("en").eq("key", "photos.strip"))) as Row[], []);
+  useEffect(() => {
+    if (!res.data) return;
+    try { const v = JSON.parse(res.data[0]?.en || "[]"); setList(Array.isArray(v) ? v : []); } catch { setList([]); }
+  }, [res.data]);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await must(supabase.from("site_content").upsert({ key: "photos.strip", page: "home", kind: "gallery", label: "Home photo strip", en: JSON.stringify(list ?? []), bn: "", updated_by: session?.user.id, updated_at: new Date().toISOString() }));
+      toast(L("Photos saved. The home page shows them now.", "ছবি সেভ হয়েছে। হোম পেজে এখন দেখাচ্ছে।"));
+      res.reload();
+    } catch (e) { toast((e as Error).message, "bad"); }
+    setBusy(false);
+  };
+  if (res.loading || list === null) return <Loading />;
+  if (res.error) return <Failed onRetry={res.reload} />;
+  return (
+    <div className="stack">
+      <Card title={L("Photos on the home page strip", "হোম পেজের ছবির সারি")}>
+        <p className="muted">{L(
+          "Add photos from your programs and events. They run across the home page in two moving rows, in this order. Until you add any, the website uses the photos of completed programs.",
+          "প্রোগ্রাম আর ইভেন্টের ছবি যোগ করুন। হোম পেজে দুই সারিতে এই ক্রমে ঘুরতে থাকবে। কোনো ছবি না দিলে শেষ হওয়া প্রোগ্রামগুলোর ছবি দেখাবে।",
+        )}</p>
+        <GalleryInput bucket="site" value={list} onChange={setList} max={1400} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 16 }}>
+          <span className="muted">{L(`${list.length} photos`, `${list.length}টি ছবি`)}</span>
+          <button className="btn btn-gold" disabled={busy} onClick={save}>{busy ? L("Saving…", "সেভ হচ্ছে…") : L("Save photos", "ছবি সেভ করুন")}</button>
+        </div>
+      </Card>
+    </div>
   );
 }

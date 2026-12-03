@@ -136,7 +136,7 @@ export function ImageInput({ bucket, value, onChange, folder = "" }: { bucket: s
   );
 }
 
-function GalleryInput({ bucket, value, onChange }: { bucket: string; value: string[]; onChange: (v: string[]) => void }) {
+export function GalleryInput({ bucket, value, onChange, max }: { bucket: string; value: string[]; onChange: (v: string[]) => void; max?: number }) {
   const { L } = usePrefs();
   const toast = useToast();
   const [busy, setBusy] = useState(0);
@@ -160,7 +160,7 @@ function GalleryInput({ bucket, value, onChange }: { bucket: string; value: stri
           if (!files.length) return;
           setBusy(files.length);
           const urls: string[] = [];
-          for (const f of files) { try { urls.push(await upload(bucket, f)); } catch (err) { toast((err as Error).message, "bad"); } setBusy((n) => n - 1); }
+          for (const f of files) { try { urls.push(await upload(bucket, f, "", max)); } catch (err) { toast((err as Error).message, "bad"); } setBusy((n) => n - 1); }
           onChange([...value, ...urls]);
         }} />
       </label>
