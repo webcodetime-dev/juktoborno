@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "org.juktoborno.app",
+    "sha256_cert_fingerprints": ["8A:AF:D3:D8:9F:28:8D:EE:C0:D8:BB:99:05:1D:79:4C:DD:59:25:16:AA:FD:67:49:B7:57:42:7E:62:33:AA:03"]
+  }
+}]

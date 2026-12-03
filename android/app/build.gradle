@@ -1,0 +1,39 @@
+plugins { id "com.android.application" }
+
+// Signing details come from ~/.juktoborno-signing/signing.properties (never committed).
+def signingFile = new File(System.getProperty("user.home"), ".juktoborno-signing/signing.properties")
+def signing = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace "org.juktoborno.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "org.juktoborno.app"
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+        resValue "string", "appName", "Jukto Borno"
+        resValue "string", "launcherName", "Jukto Borno"
+        manifestPlaceholders = [hostName: "app.juktoborno.org", defaultUrl: "https://app.juktoborno.org/"]
+    }
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile new File(signingFile.parentFile, signing["storeFile"])
+                storePassword signing["storePassword"]
+                keyAlias signing["keyAlias"]
+                keyPassword signing["keyPassword"]
+            }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}
