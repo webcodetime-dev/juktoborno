@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { en as defEn, bn as defBn, defaultSettings } from "@site/text";
 import { must, supabase } from "@shared/supabase";
 import { useAuth, useData, usePrefs, useToast } from "@shared/core";
-import { Badge, Card, Empty, Failed, Field, Loading, Tabs } from "@shared/ui";
+import { Avatar, Badge, Card, Empty, Failed, Field, Loading, Tabs } from "@shared/ui";
 import { Icon } from "@shared/icons";
-import { Crud, GalleryInput, ImageInput, day, loadPrograms, taka, type FieldDef, type Row } from "./kit";
+import { Crud, EditSheet, GalleryInput, ImageInput, day, loadPrograms, taka, type FieldDef, type Row } from "./kit";
 
 const SITE = "https://juktoborno.org";
 
@@ -296,26 +296,203 @@ export function Stories() {
 
 /* ---------- Duties for each position ---------- */
 
-export function DutiesAdmin() {
+const ALL_POS = "All principal members";
+// Usual order of positions in the organization; any other position follows alphabetically.
+const POS_ORDER = ["President", "Vice President", "General Secretary", "Joint General Secretary", "Organizing Secretary", "Deputy Organizing Secretary", "Finance Secretary", "IT & Web Secretary", "Editor", "Assistant Editor", "Writer", "Media & Publicity Secretary", "Community Engagement Secretary", "Social Media Coordinator", "Photographer", "Video Editor"];
+const posRank = (p: string) => { const i = POS_ORDER.indexOf(p); return i < 0 ? 100 : i; };
+
+interface DutyPerson { member_id: string; name: string; position: string; position_bn: string; avatar: string | null; source: "profile" | "import"; id: string }
+
+async function loadDutyData() {
+  const [duties, profiles, imports] = await Promise.all([
+    must(supabase.from("principal_duties").select("*").is("member_id", null).order("group_order").limit(2000)),
+    must(supabase.from("profiles").select("id,full_name,member_id,position,bn,avatar_url").not("member_id", "is", null)),
+    must(supabase.from("member_imports").select("email,member_id,data,claimed_by").is("claimed_by", null)),
+  ]);
+  const people: DutyPerson[] = [
+    ...(profiles as Row[]).map((p) => ({ member_id: p.member_id, name: p.full_name || p.member_id, position: p.position || "", position_bn: p.bn?.position || "", avatar: p.avatar_url, source: "profile" as const, id: p.id })),
+    ...(imports as Row[]).filter((i) => i.member_id).map((i) => ({ member_id: i.member_id, name: i.data?.full_name || i.member_id, position: i.data?.position || "", position_bn: i.data?.bn?.position || "", avatar: i.data?.avatar_url ?? null, source: "import" as const, id: i.email })),
+  ].sort((x, y) => x.member_id.localeCompare(y.member_id));
+  return { duties: duties as Row[], people };
+}
+
+const dutyFields = (withPosition: boolean): FieldDef[] => [
+  ...(withPosition ? [{ key: "position", label: ["Position", "পদ"], required: true, half: true } as FieldDef] : []),
+  { key: "category", label: ["Category", "বিভাগ"], type: "select", options: [["online", "Online"], ["offline", "Offline"], ["", "—"]], half: true },
+  { key: "title", label: ["Duty", "দায়িত্ব"], bn: true, required: true },
+  { key: "penalty_points", label: ["Points (+ for doing it, − for missing it)", "পয়েন্ট (+ করলে, − না করলে)"], type: "number", half: true },
+  { key: "group_order", label: ["Order", "ক্রম"], type: "number", half: true },
+];
+const pointsBadge = (r: Row) => r.penalty_points ? <Badge tone={r.penalty_points > 0 ? "good" : "bad"}>{r.penalty_points > 0 ? "+" : "−"}{Math.abs(r.penalty_points)}</Badge> : null;
+
+/** One list of duties (a position's shared duties, or one person's), editable in place. */
+function DutyList({ rows, defaults, onChanged }: { rows: Row[]; defaults: Row; onChanged: () => void }) {
   const { L } = usePrefs();
-  const positions = useData(async () => Array.from(new Set(((await must(supabase.from("profiles").select("position"))) as Row[]).map((r) => r.position).filter(Boolean))) as string[], []);
+  const [edit, setEdit] = useState<Row | null | undefined>(undefined);
   return (
-    <Crud table="principal_duties" order={["group_order", true]} noun="duty" nounBn="দায়িত্ব" defaults={{ penalty_points: 0, group_order: 0 }}
-      searchKeys={["title", "position", "category", "member_code", "holder_name"]}
-      intro={<p className="lead">{L("A duty with a member ID shows only for that person. Without one, it shows for everyone whose English position matches exactly; use \"All principal members\" for duties everyone has. A duty written for someone without a member ID stays hidden until you add one.", "মেম্বার আইডি দেওয়া দায়িত্ব শুধু সেই সদস্যের জন্য দেখায়। আইডি না দিলে যাদের ইংরেজি পদ হুবহু মেলে তাদের সবার জন্য দেখায়; সবার দায়িত্বের জন্য \"All principal members\" লিখুন। মেম্বার আইডি নেই এমন কারো নামে লেখা দায়িত্ব আইডি না দেওয়া পর্যন্ত লুকানো থাকে।")}
-        {positions.data?.length ? <> {L("Positions in use:", "ব্যবহৃত পদ:")} {positions.data.join(", ")}</> : null}</p>}
-      fields={[
-        { key: "position", label: ["Position", "পদ"], required: true, half: true },
-        { key: "category", label: ["Category", "বিভাগ"], type: "select", options: [["online", "Online"], ["offline", "Offline"], ["", "—"]], half: true },
-        { key: "member_code", label: ["Only for member ID", "শুধু এই মেম্বার আইডির জন্য"], hint: "e.g. JBOPM12. Leave empty for the whole position.", half: true },
-        { key: "holder_name", label: ["Written for (name)", "যার জন্য লেখা (নাম)"], hint: "Only when the person has no member ID yet", half: true },
-        { key: "title", label: ["Duty", "দায়িত্ব"], bn: true, required: true },
-        { key: "penalty_points", label: ["Points (+ for doing it, − for missing it)", "পয়েন্ট (+ করলে, − না করলে)"], type: "number", half: true },
-        { key: "group_order", label: ["Order", "ক্রম"], type: "number", half: true },
-      ]}
-      transform={(p) => ({ ...p, member_code: (p.member_code || "").trim().toUpperCase() || null, holder_name: (p.holder_name || "").trim() || null })}
-      itemTitle={(r) => r.title} itemSub={(r) => [r.position, r.member_code || (r.holder_name ? `${r.holder_name} (${L("hidden: no member ID", "লুকানো: মেম্বার আইডি নেই")})` : ""), r.category].filter(Boolean).join(" · ")}
-      itemSide={(r) => r.penalty_points ? <Badge tone={r.penalty_points > 0 ? "good" : "bad"}>{r.penalty_points > 0 ? "+" : "−"}{Math.abs(r.penalty_points)}</Badge> : null} />
+    <>
+      {rows.length ? (
+        <div className="list">
+          {rows.map((r, i) => (
+            <button key={r.id} className="item" onClick={() => setEdit(r)}>
+              <span className="rank">{i + 1}</span>
+              <span className="item-main"><span className="item-title">{r.bn?.title || r.title}</span>{r.bn?.title && r.title && r.bn.title !== r.title && <span className="item-sub">{r.title}</span>}</span>
+              {pointsBadge(r)}
+            </button>
+          ))}
+        </div>
+      ) : <p className="muted small">{L("No duties here yet.", "এখানে এখনো কোনো দায়িত্ব নেই।")}</p>}
+      <button className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => setEdit(null)}><Icon name="plus" size={16} />{L("Add duty", "দায়িত্ব যোগ করুন")}</button>
+      {edit !== undefined && (
+        <EditSheet title={edit ? L("Edit duty", "দায়িত্ব এডিট") : L("New duty", "নতুন দায়িত্ব")} table="principal_duties" fields={dutyFields(false)} row={edit}
+          defaults={{ penalty_points: 0, group_order: rows.length, category: "", ...defaults }}
+          transform={(p) => ({ ...p, ...defaults })} onClose={() => setEdit(undefined)} onSaved={onChanged} />
+      )}
+    </>
+  );
+}
+
+function PersonPicker({ people, label, onPick, exclude = [] }: { people: DutyPerson[]; label: string; onPick: (p: DutyPerson) => void; exclude?: string[] }) {
+  return (
+    <select className="mini-select" value="" onChange={(e) => { const p = people.find((x) => x.member_id === e.target.value); if (p) onPick(p); }}>
+      <option value="">{label}</option>
+      {people.filter((p) => !exclude.includes(p.member_id)).map((p) => <option key={p.member_id} value={p.member_id}>{p.name} · {p.member_id}{p.position ? ` · ${p.position}` : ""}</option>)}
+    </select>
+  );
+}
+
+export function DutiesAdmin() {
+  const { L, lang } = usePrefs();
+  const toast = useToast();
+  const res = useData(loadDutyData, []);
+  const [sel, setSel] = useState<string | null>(null);
+  const [newPos, setNewPos] = useState("");
+
+  if (res.loading) return <Loading />;
+  if (res.error || !res.data) return <Failed onRetry={res.reload} />;
+  const { duties, people } = res.data;
+  const bnOf = (pos: string) => people.find((p) => p.position === pos && p.position_bn)?.position_bn || "";
+  const positions = Array.from(new Set([...duties.map((d) => d.position), ...people.map((p) => p.position)].filter((p) => p && p !== ALL_POS)))
+    .sort((a, b) => posRank(a) - posRank(b) || a.localeCompare(b));
+  const everyone = duties.filter((d) => d.position === ALL_POS && !d.member_code && !d.holder_name);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    try { await fn(); toast(ok); res.reload(); } catch (e) { toast((e as Error).message, "bad"); }
+  };
+  // put a member into a position: their profile (or not-yet-claimed import) gets the new position
+  const assign = (p: DutyPerson, pos: string) => {
+    if (!confirm(L(`Make ${p.name} "${pos}"? Their position on the website changes too.`, `${p.name}-কে "${pos}" করবেন? ওয়েবসাইটেও তার পদ বদলে যাবে।`))) return;
+    const bn = bnOf(pos);
+    return run(async () => {
+      if (p.source === "profile") {
+        const cur = (await must(supabase.from("profiles").select("bn").eq("id", p.id))) as Row[];
+        await must(supabase.from("profiles").update({ position: pos, bn: { ...(cur[0]?.bn ?? {}), ...(bn ? { position: bn } : {}) } }).eq("id", p.id));
+      } else {
+        const cur = (await must(supabase.from("member_imports").select("data").eq("email", p.id))) as Row[];
+        const data = { ...(cur[0]?.data ?? {}), position: pos, ...(bn ? { bn: { ...(cur[0]?.data?.bn ?? {}), position: bn } } : {}) };
+        await must(supabase.from("member_imports").update({ data }).eq("email", p.id));
+      }
+    }, L("Position updated", "পদ বদলানো হয়েছে"));
+  };
+  // hand a set of person-specific duties to another member (or link duties written for someone without an ID)
+  const moveDuties = (ids: string[], p: DutyPerson) => run(
+    () => must(supabase.from("principal_duties").update({ member_code: p.member_id, holder_name: null }).in("id", ids)),
+    L(`Duties now belong to ${p.name}`, `দায়িত্বগুলো এখন ${p.name}-এর`),
+  );
+
+  /* ---- one position ---- */
+  if (sel !== null) {
+    const isAll = sel === ALL_POS;
+    const holders = people.filter((p) => p.position === sel);
+    const shared = duties.filter((d) => d.position === sel && !d.member_code && !d.holder_name);
+    const byCode = new Map<string, Row[]>();
+    const byName = new Map<string, Row[]>();
+    for (const d of duties.filter((d) => d.position === sel)) {
+      if (d.member_code) byCode.set(d.member_code, [...(byCode.get(d.member_code) ?? []), d]);
+      else if (d.holder_name) byName.set(d.holder_name, [...(byName.get(d.holder_name) ?? []), d]);
+    }
+    const personOf = (code: string) => people.find((p) => p.member_id === code);
+    return (
+      <div className="stack">
+        <div className="toolbar">
+          <button className="btn btn-ghost" onClick={() => setSel(null)}><Icon name="back" size={18} />{L("All positions", "সব পদ")}</button>
+          <h2 className="h-pos">{isAll ? L("Everyone (all principal members)", "সবার জন্য (সব প্রিন্সিপাল মেম্বার)") : <>{sel}{bnOf(sel) && <span className="muted"> · {bnOf(sel)}</span>}</>}</h2>
+        </div>
+
+        {!isAll && (
+          <Card title={L("Members in this position", "এই পদে যারা আছেন")} action={<PersonPicker people={people} exclude={holders.map((h) => h.member_id)} label={L("+ Add a member to this position", "+ এই পদে সদস্য যোগ করুন")} onPick={(p) => assign(p, sel)} />}>
+            {holders.length ? (
+              <div className="list">{holders.map((h) => (
+                <div key={h.member_id} className="item"><Avatar name={h.name} src={h.avatar} size={34} /><span className="item-main"><span className="item-title">{h.name}</span><span className="item-sub">{h.member_id}{h.source === "import" ? " · " + L("not signed up yet", "এখনো সাইন আপ করেননি") : ""}</span></span></div>
+              ))}</div>
+            ) : <p className="muted small">{L("Nobody holds this position right now.", "এই মুহূর্তে এই পদে কেউ নেই।")}</p>}
+          </Card>
+        )}
+
+        <Card title={isAll ? L("Duties every principal member sees", "সব প্রিন্সিপাল মেম্বার যে দায়িত্বগুলো দেখেন") : L("Duties for everyone in this position", "এই পদের সবার দায়িত্ব")}>
+          <DutyList rows={shared} defaults={{ position: sel, member_code: null, holder_name: null }} onChanged={res.reload} />
+        </Card>
+
+        {[...byCode.entries()].map(([code, rows]) => {
+          const who = personOf(code);
+          return (
+            <Card key={code} title={<>{L("Only for", "শুধু")} {who?.name ?? code} <span className="muted small">· {code}</span></>}
+              action={<PersonPicker people={people} exclude={[code]} label={L("Give to another member…", "অন্য সদস্যকে দিন…")} onPick={(p) => moveDuties(rows.map((r) => r.id), p)} />}>
+              <DutyList rows={rows} defaults={{ position: sel, member_code: code, holder_name: null }} onChanged={res.reload} />
+            </Card>
+          );
+        })}
+
+        {[...byName.entries()].map(([name, rows]) => (
+          <Card key={name} title={<>{L("Written for", "যার জন্য লেখা:")} {name} <Badge tone="warn">{L("hidden: not linked to a member", "লুকানো: কোনো সদস্যের সাথে যুক্ত নয়")}</Badge></>}
+            action={<PersonPicker people={people} label={L("Link to a member…", "সদস্যের সাথে যুক্ত করুন…")} onPick={(p) => moveDuties(rows.map((r) => r.id), p)} />}>
+            <DutyList rows={rows} defaults={{ position: sel, member_code: null, holder_name: name }} onChanged={res.reload} />
+          </Card>
+        ))}
+
+        {!isAll && (
+          <Card title={L("Also shown to this position (everyone's duties)", "এই পদেও দেখায় (সবার দায়িত্ব)")} action={<button className="btn btn-ghost btn-sm" onClick={() => setSel(ALL_POS)}>{L("Edit", "এডিট")}</button>}>
+            <div className="list">{everyone.map((r, i) => (
+              <div key={r.id} className="item"><span className="rank">{i + 1}</span><span className="item-main"><span className="item-title">{r.bn?.title || r.title}</span></span>{pointsBadge(r)}</div>
+            ))}</div>
+          </Card>
+        )}
+      </div>
+    );
+  }
+
+  /* ---- all positions ---- */
+  const tile = (pos: string) => {
+    const holders = people.filter((p) => p.position === pos);
+    const n = duties.filter((d) => d.position === pos).length;
+    const hidden = duties.filter((d) => d.position === pos && !d.member_code && d.holder_name).length;
+    return (
+      <button key={pos} className="pos-tile" onClick={() => setSel(pos)}>
+        <span className="pos-name">{lang === "bn" && bnOf(pos) ? bnOf(pos) : pos}</span>
+        {bnOf(pos) && <span className="pos-alt">{lang === "bn" ? pos : bnOf(pos)}</span>}
+        <span className="pos-meta">{L(`${n} duties · ${holders.length} members`, `${n}টি দায়িত্ব · ${holders.length} জন`)}{hidden ? <Badge tone="warn">{L(`${hidden} hidden`, `${hidden}টি লুকানো`)}</Badge> : null}</span>
+        {holders.length > 0 && <span className="pos-people">{holders.map((h) => h.name).join(", ")}</span>}
+      </button>
+    );
+  };
+  return (
+    <div className="stack">
+      <p className="lead">{L(
+        "Open a position to see and edit its duties. Duties for the whole position show for everyone in it; duties for one person show only for them. Everyone's duties (top card) show in every position.",
+        "কোনো পদে ঢুকে তার দায়িত্ব দেখুন ও এডিট করুন। পুরো পদের দায়িত্ব ওই পদের সবাই দেখেন; একজনের জন্য লেখা দায়িত্ব শুধু তিনি দেখেন। সবার দায়িত্ব (উপরের কার্ড) সব পদেই দেখায়।",
+      )}</p>
+      <button className="pos-tile pos-all" onClick={() => setSel(ALL_POS)}>
+        <span className="pos-name">{L("Everyone (all principal members)", "সবার জন্য (সব প্রিন্সিপাল মেম্বার)")}</span>
+        <span className="pos-meta">{L(`${everyone.length} duties · shown in every position`, `${everyone.length}টি দায়িত্ব · সব পদে দেখায়`)}</span>
+      </button>
+      <div className="pos-grid">{positions.map(tile)}</div>
+      <Card title={L("New position", "নতুন পদ")}>
+        <div className="toolbar">
+          <input placeholder={L("Position name in English, e.g. Event Secretary", "ইংরেজিতে পদের নাম, যেমন Event Secretary")} value={newPos} onChange={(e) => setNewPos(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
+          <button className="btn btn-gold" disabled={!newPos.trim()} onClick={() => { setSel(newPos.trim()); setNewPos(""); }}>{L("Open", "খুলুন")}</button>
+        </div>
+      </Card>
+    </div>
   );
 }
 

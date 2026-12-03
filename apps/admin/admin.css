@@ -118,3 +118,14 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .meter.is-high .meter-bar span { background: var(--bad); }
 .meter-sub { font-size: .8125rem; color: var(--muted); }
 .meter.is-high .meter-sub strong { color: var(--bad); }
+
+/* duties by position */
+.pos-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.pos-tile { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--s1); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s; }
+.pos-tile:hover { border-color: var(--gold); }
+.pos-all { background: color-mix(in srgb, var(--gold) 10%, var(--s1)); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.pos-name { font-weight: 700; font-size: 1.05rem; }
+.pos-alt { color: var(--muted); font-size: .875rem; }
+.pos-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .8125rem; margin-top: 4px; }
+.pos-people { color: var(--faint); font-size: .8125rem; }
+.h-pos { font-size: 1.2rem; margin: 0; }
