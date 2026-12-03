@@ -250,13 +250,25 @@ function TaskReview({ task, members, onClose, onSaved }: { task: Row; members: M
 
 /* ---------- Points ---------- */
 
+const ALL_PRINCIPAL = "All principal members";
+
+/** The duties a member sees in the member app: written for their member ID, for their position, and for everyone. */
+async function dutiesFor(memberId: string | null, position: string): Promise<Row[]> {
+  const ors = [`and(member_code.is.null,holder_name.is.null,position.in.(${JSON.stringify(position || "-")},${JSON.stringify(ALL_PRINCIPAL)}))`];
+  if (memberId) ors.unshift(`member_code.eq.${JSON.stringify(memberId)}`);
+  const rows = (await must(supabase.from("principal_duties").select("id,title,bn,position,penalty_points,group_order,member_code").is("member_id", null).or(ors.join(",")).order("group_order"))) as Row[];
+  return [...rows.filter((d) => d.position !== ALL_PRINCIPAL), ...rows.filter((d) => d.position === ALL_PRINCIPAL)];
+}
+
 export function PointsAdmin() {
-  const { L } = usePrefs();
+  const { L, lang } = usePrefs();
   const toast = useToast();
   const { session } = useAuth();
   const [tab, setTab] = useState<"board" | "log">("board");
   const [member, setMember] = useState<string | null>(null);
+  const [duty, setDuty] = useState<string | null>(null); // a duty id, "other", or null
   const [pts, setPts] = useState(""); const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
   const res = useData(async () => {
     const [board, log, members] = await Promise.all([
       supabase.rpc("get_principal_leaderboard", { _since: null }).then((r) => { if (r.error) throw new Error(r.error.message); return r.data as Row[]; }),
@@ -265,19 +277,75 @@ export function PointsAdmin() {
     ]);
     return { board, log: log as Row[], members };
   }, []);
-  const add = async () => {
-    if (!member || !Number(pts) || !reason.trim()) { toast(L("Choose a member, points and a reason.", "সদস্য, পয়েন্ট আর কারণ দিন।"), "bad"); return; }
-    try { await must(supabase.from("rating_events").insert({ member_id: member, points: Number(pts), reason: reason.trim(), action_type: "manual", created_by: session?.user.id })); setPts(""); setReason(""); toast(L("Points saved", "পয়েন্ট সেভ হয়েছে")); res.reload(); }
-    catch (e) { toast((e as Error).message, "bad"); }
+  const who = res.data?.members.find((m) => m.id === member);
+  const duties = useData(async () => (who ? dutiesFor(who.member_id, who.position) : []), [who?.id]);
+  const picked = duties.data?.find((d) => d.id === duty);
+  const titleOf = (d: Row) => (lang === "bn" ? d.bn?.title || d.title : d.title || d.bn?.title) as string;
+  const pickMember = (id: string | null) => { setMember(id); setDuty(null); setPts(""); setReason(""); };
+  const pickDuty = (id: string) => {
+    setDuty(id);
+    const d = duties.data?.find((x) => x.id === id);
+    setPts(d && d.penalty_points ? String(Math.abs(d.penalty_points)) : "");
   };
+  const add = async () => {
+    const n = Number(pts);
+    if (!member || !duty) { toast(L("Choose a member and a duty (or Other).", "সদস্য আর দায়িত্ব (বা অন্যান্য) বেছে নিন।"), "bad"); return; }
+    if (!n) { toast(L("Enter the points, e.g. 5 or -3.", "পয়েন্ট লিখুন, যেমন ৫ বা -৩।"), "bad"); return; }
+    if (duty === "other" && !reason.trim()) { toast(L("Write what the points are for.", "কিসের জন্য পয়েন্ট, সেটা লিখুন।"), "bad"); return; }
+    const title = picked ? (picked.bn?.title || picked.title) : "";
+    setBusy(true);
+    try {
+      await must(supabase.from("rating_events").insert({
+        member_id: member, points: n, created_by: session?.user.id,
+        action_type: duty === "other" ? "manual" : "duty",
+        reason: duty === "other" ? reason.trim() : `${n > 0 ? L("Did", "করেছেন") : L("Missed", "করেননি")}: ${title}`,
+        admin_note: duty === "other" ? "" : reason.trim(),
+      }));
+      setDuty(null); setPts(""); setReason("");
+      toast(L("Points saved", "পয়েন্ট সেভ হয়েছে")); res.reload();
+    } catch (e) { toast((e as Error).message, "bad"); }
+    setBusy(false);
+  };
+  const base = picked ? Math.abs(picked.penalty_points || 0) : 0;
   return (
     <div className="stack">
       <Card title={L("Give or take points", "পয়েন্ট দিন বা কাটুন")}>
         <div className="inline-add">
-          <MemberSelect value={member} onChange={setMember} />
-          <input type="number" placeholder={L("e.g. 5 or -3", "যেমন ৫ বা -৩")} value={pts} onChange={(e) => setPts(e.target.value)} />
-          <input placeholder={L("Reason", "কারণ")} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button className="btn btn-gold" onClick={add}>{L("Save", "সেভ")}</button>
+          <MemberSelect value={member} onChange={pickMember} />
+          {member && (
+            <div className="duty-pick">
+              <span className="duty-pick-label">{L("For which duty?", "কোন দায়িত্বের জন্য?")}</span>
+              {duties.loading ? <Loading /> : (
+                <div className="duty-options" role="radiogroup">
+                  {(duties.data ?? []).map((d) => (
+                    <label key={d.id} className={`duty-opt${duty === d.id ? " on" : ""}`}>
+                      <input type="radio" name="duty" checked={duty === d.id} onChange={() => pickDuty(d.id)} />
+                      <span className="duty-opt-text">{titleOf(d)}{d.position === ALL_PRINCIPAL && <small> · {L("everyone", "সবার")}</small>}</span>
+                      {d.penalty_points ? <Badge tone="gold">±{Math.abs(d.penalty_points)}</Badge> : null}
+                    </label>
+                  ))}
+                  {!duties.data?.length && <p className="muted small">{L("This member has no duties yet.", "এই সদস্যের এখনো কোনো দায়িত্ব নেই।")}</p>}
+                  <label className={`duty-opt other${duty === "other" ? " on" : ""}`}>
+                    <input type="radio" name="duty" checked={duty === "other"} onChange={() => { setDuty("other"); setPts(""); }} />
+                    <span className="duty-opt-text">{L("Other (something outside the duties)", "অন্যান্য (দায়িত্বের বাইরের কোনো কাজ)")}</span>
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+          {duty && duty !== "other" && (
+            <div className="seg-row">
+              <button type="button" className={`btn ${Number(pts) > 0 ? "btn-gold" : "btn-ghost"}`} onClick={() => setPts(String(base || 1))}>{L("Did it", "করেছেন")} +{base || 1}</button>
+              <button type="button" className={`btn ${Number(pts) < 0 ? "btn-danger on" : "btn-ghost"}`} onClick={() => setPts(String(-(base || 1)))}>{L("Missed it", "করেননি")} −{base || 1}</button>
+            </div>
+          )}
+          {duty && (
+            <>
+              <input type="number" placeholder={L("Points, e.g. 5 or -3", "পয়েন্ট, যেমন ৫ বা -৩")} value={pts} onChange={(e) => setPts(e.target.value)} />
+              <input placeholder={duty === "other" ? L("What is it for? (required)", "কিসের জন্য? (অবশ্যই লিখুন)") : L("Note (optional)", "নোট (ইচ্ছা হলে)")} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button className="btn btn-gold" onClick={add} disabled={busy}>{busy ? L("Saving…", "সেভ হচ্ছে…") : L("Save", "সেভ")}</button>
+            </>
+          )}
         </div>
       </Card>
       <Tabs value={tab} onChange={setTab} items={[["board", L("Leaderboard", "লিডারবোর্ড")], ["log", L("History", "ইতিহাস")]]} />
@@ -290,7 +358,7 @@ export function PointsAdmin() {
         ) : (
           <div className="list">{res.data!.log.map((e) => (
             <div key={e.id} className="item">
-              <PersonLine m={res.data!.members.find((m) => m.id === e.member_id)} sub={`${e.reason || e.action_type} · ${day(e.occurred_at)}`} />
+              <PersonLine m={res.data!.members.find((m) => m.id === e.member_id)} sub={`${e.reason || e.action_type}${e.admin_note ? ` (${e.admin_note})` : ""} · ${day(e.occurred_at)}`} />
               <Badge tone={e.points >= 0 ? "good" : "bad"}>{e.points > 0 ? "+" : ""}{e.points}</Badge>
               <button className="icon-btn" aria-label={L("Delete", "মুছুন")} onClick={async () => { if (confirm(L("Remove this entry?", "এন্ট্রিটি সরাবেন?"))) { await supabase.from("rating_events").delete().eq("id", e.id); res.reload(); } }}><Icon name="trash" size={16} /></button>
             </div>

@@ -83,7 +83,8 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .pick-grid { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
 @media (min-width: 700px) { .pick-grid { grid-template-columns: 1fr 1fr; } }
 .pick { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--s2); font-size: .9rem; }
-.pick span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick > span:not(.avatar) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .avatar { flex: none; }
 .mini { border: 1px solid var(--line2); background: none; border-radius: 6px; font-size: .6875rem; font-weight: 700; padding: 2px 6px; cursor: pointer; color: var(--muted); }
 .mini.on { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 
@@ -129,3 +130,17 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .pos-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .8125rem; margin-top: 4px; }
 .pos-people { color: var(--faint); font-size: .8125rem; }
 .h-pos { font-size: 1.2rem; margin: 0; }
+
+/* points: choose the duty */
+.duty-pick { display: grid; gap: 8px; }
+.duty-pick-label { font-weight: 650; font-size: .9rem; }
+.duty-options { display: grid; gap: 6px; max-height: 360px; overflow-y: auto; padding-right: 2px; }
+.duty-opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); cursor: pointer; font-size: .9rem; line-height: 1.45; }
+.duty-opt input { margin-top: 3px; flex: none; }
+.duty-opt-text { flex: 1; min-width: 0; }
+.duty-opt-text small { color: var(--muted); }
+.duty-opt.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--s2)); }
+.duty-opt.other { border-style: dashed; }
+.seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn-danger.on { background: var(--bad); color: #fff; border-color: var(--bad); }
+.duty-opt input[type="radio"] { appearance: auto; -webkit-appearance: radio; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 3px 0 0; border: 0; box-shadow: none; background: none; accent-color: var(--gold); flex: none; }
