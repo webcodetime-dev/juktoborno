@@ -7,6 +7,7 @@ import { supabase } from "@shared/supabase";
 import logo from "@shared/assets/logo-small.webp";
 import { taka } from "./kit";
 import { Applications, Members } from "./members";
+import { Invites } from "./invites";
 import { DutiesAdmin, PhotoStripAdmin, Posts, Programs, SiteSettings, SiteText, Stories } from "./content";
 import { Finance } from "./finance";
 import { APP, AppRules, Groups, MeetingsAdmin, NoticesAdmin, Notify, PointsAdmin, TasksAdmin } from "./org";
@@ -18,6 +19,7 @@ interface Page { path: string; icon: string; en: string; bn: string; roles: Role
 const PAGES: Page[] = [
   { path: "/", icon: "home", en: "Overview", bn: "সারসংক্ষেপ", roles: OFFICERS, view: () => <Dashboard />, group: "" },
   { path: "/members", icon: "user", en: "Members", bn: "সদস্য", roles: ["admin"], view: () => <Members />, group: "people" },
+  { path: "/invites", icon: "send", en: "Invite links", bn: "ইনভাইট লিংক", roles: ["admin"], view: () => <Invites />, group: "people" },
   { path: "/requests", icon: "list", en: "Requests & messages", bn: "আবেদন ও মেসেজ", roles: ["admin"], view: () => <Applications />, group: "people" },
   { path: "/groups", icon: "group", en: "Chat groups", bn: "চ্যাট গ্রুপ", roles: ["admin"], view: () => <Groups />, group: "people" },
   { path: "/notify", icon: "bell", en: "Send notification", bn: "নোটিফিকেশন পাঠান", roles: ["dos", "it_web_secretary", ...FIN], view: () => <Notify />, group: "people" },

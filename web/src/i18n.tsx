@@ -41,7 +41,9 @@ const I18nContext = createContext<Ctx | null>(null);
 
 function readStoredLang(): Lang {
   try {
-    return localStorage.getItem("jb-lang") === "bn" ? "bn" : "en";
+    const v = localStorage.getItem("jb-lang");
+    if (!v && location.pathname.startsWith("/invite/")) return "bn"; // invite forms open in Bangla
+    return v === "bn" ? "bn" : "en";
   } catch {
     return "en";
   }

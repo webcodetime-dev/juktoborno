@@ -1,10 +1,14 @@
+import { lazy, Suspense } from "react";
 import { Footer, Header } from "./components";
 import { useRoute } from "./router";
 import { Privacy, Terms } from "./legal";
 import { About, Contact, Donate, Home, Login, MemberDetail, Members, NotFound, ProgramDetail, Programs, Settings, StoryPage, Upcoming, Verify } from "./pages";
 
+const InvitePage = lazy(() => import("./invite"));
+
 export default function App() {
   const { page, slug } = useRoute();
+  if (page === "invite") return <Suspense fallback={null}><InvitePage token={slug} /></Suspense>;
   let view;
   switch (page) {
     case "about": view = <About />; break;

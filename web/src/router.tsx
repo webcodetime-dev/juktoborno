@@ -3,7 +3,7 @@ import { DEMO } from "./lib/supabase";
 
 // Routes are written as short names: "programs", "program-<slug>", "member-<slug>", "story-<id>".
 // The live site uses real paths (/programs/<slug>); the design preview uses #names.
-const DETAIL: Record<string, string> = { program: "programs", member: "members", story: "stories" };
+const DETAIL: Record<string, string> = { program: "programs", member: "members", story: "stories", invite: "invite" };
 const PATH_ALIAS: Record<string, string> = { posts: "updates" };
 
 export function hrefFor(to: string) {
