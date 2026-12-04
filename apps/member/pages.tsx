@@ -552,7 +552,6 @@ export function Profile() {
           <Field label="WhatsApp"><input type="url" placeholder="https://wa.me/8801…" value={v.whatsapp_url} onChange={(e) => set("whatsapp_url", e.target.value)} /></Field>
           <Field label={L("Public email", "পাবলিক ইমেইল")}><input type="email" value={v.public_email} onChange={(e) => set("public_email", e.target.value)} /></Field>
           <label className="check"><input type="checkbox" checked={v.profile_public} onChange={(e) => set("profile_public", e.target.checked)} />{L("Show my profile on the website", "ওয়েবসাইটে আমার প্রোফাইল দেখাও")}</label>
-          <label className="check"><input type="checkbox" checked={v.show_phone} onChange={(e) => set("show_phone", e.target.checked)} />{L("Show my phone number on the website", "ওয়েবসাইটে আমার ফোন নাম্বার দেখাও")}</label>
         </div>
       </Card>
       <button className="btn btn-gold" disabled={busy}>{L("Save profile", "প্রোফাইল সেভ করুন")}</button>

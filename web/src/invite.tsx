@@ -381,7 +381,7 @@ export default function InvitePage({ token }: { token: string }) {
                 <Q id="dob" label={L("Date of birth", "জন্ম তারিখ")} err={errs.dob} hint={age >= 8 && age <= 90 ? L(`${age} years old`, `${n(age)} বছর`) : undefined}>
                   <input id="iv-dob" type="date" max={maxDob} min="1940-01-01" value={f.date_of_birth} onChange={(e) => set({ date_of_birth: e.target.value })} />
                 </Q>
-                <Q id="phone" label={L("Mobile number", "মোবাইল নাম্বার")} err={errs.phone} hint={L("Your WhatsApp number, if you can.", "সম্ভব হলে WhatsApp নাম্বার দিন।")}>
+                <Q id="phone" label={L("Mobile number", "মোবাইল নাম্বার")} err={errs.phone} hint={L("Your WhatsApp number, if you can. It shows on your profile.", "সম্ভব হলে WhatsApp নাম্বার দিন। এটা আপনার প্রোফাইলে দেখা যাবে।")}>
                   <div className="iv-prefix"><span>+88</span><input id="iv-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={16} value={f.phone} onChange={(e) => set({ phone: e.target.value })} onBlur={() => f.phone && set({ phone: cleanPhone(f.phone) })} placeholder="01XXXXXXXXX" /></div>
                 </Q>
               </div>
@@ -390,7 +390,7 @@ export default function InvitePage({ token }: { token: string }) {
                   {BLOOD.map((b) => <button key={b} type="button" role="radio" aria-checked={f.blood_group === b} className={f.blood_group === b ? "on" : ""} onClick={() => set({ blood_group: b })}>{b}</button>)}
                 </div>
               </Q>
-              <Q id="address" label={L("Full address", "বিস্তারিত ঠিকানা")} err={errs.address}>
+              <Q id="address" label={L("Full address", "বিস্তারিত ঠিকানা")} err={errs.address} hint={L("It shows on your profile.", "এটা আপনার প্রোফাইলে দেখা যাবে।")}>
                 <textarea id="iv-address" rows={3} autoComplete="street-address" value={f.address} onChange={(e) => set({ address: e.target.value })} placeholder={L("House, road, area, thana, district", "বাসা, রোড, এলাকা, থানা, জেলা")} />
               </Q>
               <Q id="facebook" label={L("Facebook profile link", "ফেসবুক প্রোফাইল লিংক")} err={errs.facebook} hint={L("Open your profile in Facebook, tap ··· › Copy link, and paste it here.", "ফেসবুকে নিজের প্রোফাইল খুলে ··· › Copy link চেপে এখানে পেস্ট করুন।")}>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Link } from "./router";
-import { Cover, Field, Frame, LangSwitch, MemberCard, PageHead, QR, Sent, profileUrl } from "./components";
+import { Cover, Field, Frame, LangSwitch, MemberCard, PageHead, QrFlip, Sent, SocialIcon, profileUrl } from "./components";
 import { api, useLoad } from "./lib/api";
 import { DEMO, supabase } from "./lib/supabase";
 import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
@@ -462,7 +462,7 @@ export function Members() {
                     </span>
                     <span className="pmcard-foot">
                       <span className="tlink">{t.members.view}</span>
-                      <QR value={profileUrl(m.slug)} label={`${t.members.share}: ${name}`} className="pmcard-qr" />
+                      <QrFlip value={profileUrl(m.slug)} label={`${t.members.share}: ${name}`} />
                     </span>
                   </Link>
                 </li>
@@ -492,9 +492,12 @@ export function MemberDetail({ slug }: { slug: string }) {
   if (!m) return <section className="sec wrap"><Status loading={members.loading} error={members.error}>{null}</Status></section>;
   const name = pick(m, "full_name", lang);
   const since = fmtDate(m.membership_date, lang);
-  const links: [string, string][] = [
-    ["Facebook", m.facebook_url], ["Instagram", m.instagram_url], ["WhatsApp", m.whatsapp_url],
-    [t.members.call, m.phone ? `tel:${m.phone}` : ""], [lang === "bn" ? "ইমেইল" : "Email", m.public_email ? `mailto:${m.public_email}` : ""],
+  const phone = (m.phone || "").trim();
+  const waNum = phone.replace(/\D/g, "").replace(/^0/, "880");
+  const social: ["whatsapp" | "facebook" | "instagram", string, string][] = [
+    ["whatsapp", "WhatsApp", m.whatsapp_url || (waNum.length >= 12 ? `https://wa.me/${waNum}` : "")],
+    ["facebook", "Facebook", m.facebook_url],
+    ["instagram", "Instagram", m.instagram_url],
   ];
   return (
     <>
@@ -513,10 +516,11 @@ export function MemberDetail({ slug }: { slug: string }) {
               {(events.data?.length ?? 0) > 0 && <span>{t.members.eventsCount.replace("{n}", num(events.data!.length))}</span>}
             </p>
           )}
-          <div className="pf-links">
-            {links.filter(([, u]) => u).map(([l, u]) => <a key={l} href={u} target={u.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{l}</a>)}
-            {m.phone && <span className="muted">{m.phone}</span>}
-          </div>
+          {social.some(([, , u]) => u) && (
+            <div className="pf-social">
+              {social.filter(([, , u]) => u).map(([k, l, u]) => <a key={k} className={`pf-btn pf-${k}`} href={u} target="_blank" rel="noopener noreferrer"><SocialIcon name={k} />{l}</a>)}
+            </div>
+          )}
         </div>
       </section>
       <section className="sec wrap pf-body">
@@ -554,15 +558,14 @@ export function MemberDetail({ slug }: { slug: string }) {
             {m.member_id && <div><dt>{t.members.info.id}</dt><dd className="mono-id">{m.member_id}</dd></div>}
             {since && <div><dt>{t.members.info.joined}</dt><dd>{since}</dd></div>}
             {m.blood_group && <div><dt>{t.members.info.blood}</dt><dd>{m.blood_group}</dd></div>}
+            {phone && <div><dt>{t.members.info.phone}</dt><dd><a href={`tel:${phone}`} className="info-link">{phone}</a></dd></div>}
+            {m.public_email && <div><dt>{t.members.info.email}</dt><dd><a href={`mailto:${m.public_email}`} className="info-link">{m.public_email}</a></dd></div>}
+            {m.address && <div><dt>{t.members.info.address}</dt><dd className="info-addr">{m.address}</dd></div>}
           </dl>
         </div>
         <aside className="pf-side">
           <h2 className="h4">{t.members.card}</h2>
           <MemberCard name={name} role={roleIn(m, lang)} id={m.member_id ?? ""} since={since} mono={monoFor(m)} photo={m.avatar_url} qr={profileUrl(m.slug)} />
-          <div className="pf-qr">
-            <QR value={profileUrl(m.slug)} label={`${t.members.share}: ${name}`} />
-            <p>{t.members.share}</p>
-          </div>
         </aside>
       </section>
       {zoom && (

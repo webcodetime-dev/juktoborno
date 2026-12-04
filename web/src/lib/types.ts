@@ -45,6 +45,7 @@ export interface Member {
   phone: string;
   public_email: string;
   role: string | null;
+  address?: string;
 }
 
 export interface Duty { id: string; position: string; title: string; bn: BnFields; group_order: number }

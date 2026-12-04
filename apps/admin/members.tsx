@@ -36,7 +36,6 @@ const PROFILE_FIELDS: FieldDef[] = [
   { key: "instagram_url", label: ["Instagram", "ইনস্টাগ্রাম"], type: "url", half: true },
   { key: "whatsapp_url", label: ["WhatsApp link", "হোয়াটসঅ্যাপ লিংক"], type: "url", half: true },
   { key: "profile_public", label: ["Show on the website", "ওয়েবসাইটে দেখান"], type: "bool", half: true },
-  { key: "show_phone", label: ["Show phone publicly", "ফোন নাম্বার পাবলিক"], type: "bool", half: true },
 ];
 
 export function Members() {
@@ -305,7 +304,6 @@ const IMPORT_FIELDS: FieldDef[] = [
   { key: "instagram_url", label: ["Instagram", "ইনস্টাগ্রাম"], type: "url", half: true },
   { key: "whatsapp_url", label: ["WhatsApp link", "হোয়াটসঅ্যাপ লিংক"], type: "url", half: true },
   { key: "profile_public", label: ["Show on the website", "ওয়েবসাইটে দেখান"], type: "bool", half: true },
-  { key: "show_phone", label: ["Show phone publicly", "ফোন নাম্বার পাবলিক"], type: "bool", half: true },
 ];
 
 function Imported({ q }: { q: string }) {
