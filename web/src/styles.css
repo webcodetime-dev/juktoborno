@@ -604,3 +604,24 @@ html:lang(bn) .pmcard-name { line-height: 1.35; }
 .team-head { align-items: baseline; }
 .team-count { color: var(--muted); font-size: 1rem; white-space: nowrap; }
 @media (max-width: 620px) { .team-fig img { border-radius: 12px; } .team-fig figcaption { gap: 8px; font-size: .95rem; } }
+
+/* member journey + events */
+.pf-journey{display:flex;flex-wrap:wrap;gap:.4rem .6rem;margin:.55rem 0 .2rem}
+.pf-journey span{display:inline-flex;align-items:center;padding:.32rem .75rem;border-radius:999px;background:rgba(242,194,48,.12);border:1px solid rgba(242,194,48,.35);color:var(--gold);font-size:.88rem;font-weight:600}
+.pf-events{margin:2.2rem 0 2rem}
+.pf-events>.h3{margin-bottom:1rem}
+.pf-event{padding:1.1rem 0;border-top:1px solid rgba(255,255,255,.12)}
+.pf-event header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem}
+.pf-event h3{font-size:1.08rem;margin:0}
+.pf-event h3 a{color:inherit;text-decoration:underline;text-decoration-color:rgba(242,194,48,.6);text-underline-offset:3px}
+.pf-event p{margin:.45rem 0 0;opacity:.85;line-height:1.6}
+.pf-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.45rem;margin-top:.8rem}
+.pf-photos button{padding:0;border:0;background:#222;border-radius:8px;overflow:hidden;aspect-ratio:1;cursor:zoom-in}
+.pf-photos img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.pf-photos button:hover img{transform:scale(1.05)}
+.pf-photos button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pf-zoom{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:1rem;cursor:zoom-out;animation:pfz .2s ease}
+.pf-zoom img{max-width:100%;max-height:90vh;border-radius:6px}
+.pf-zoom-x{position:absolute;top:.8rem;right:1rem;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:1.7rem;cursor:pointer}
+@keyframes pfz{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pf-zoom{animation:none}.pf-photos img{transition:none}}

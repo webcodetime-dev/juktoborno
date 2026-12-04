@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { DEMO, supabase } from "./supabase";
 import * as demo from "./demo";
-import type { ContentRow, Donor, Duty, Expense, Fund, FundExpense, Member, Post, Program, Story, StoryGroup } from "./types";
+import type { ContentRow, Donor, Duty, Expense, Fund, FundExpense, Member, MemberEvent, Post, Program, Story, StoryGroup } from "./types";
 
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 60));
 
@@ -47,6 +47,10 @@ export const api = {
   },
 
   members: (): Promise<Member[]> => (DEMO ? wait(demo.demoMembers) : rows<Member>(supabase.rpc("get_public_members"))),
+
+  /** Events a member took part in, newest first, with the program they belong to. */
+  memberEvents: (code: string): Promise<MemberEvent[]> =>
+    rows<MemberEvent>(supabase.from("member_events").select("id,title,bn,event_date,note,photos,position,program:programs(slug,title,bn)").eq("member_code", code).order("event_date", { ascending: false, nullsFirst: false }).order("position")),
 
   // A member's duties: the ones written for them (by member ID), the ones for their whole position, then the ones for everyone.
   duties: (position: string, memberCode?: string | null): Promise<Duty[]> =>

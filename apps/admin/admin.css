@@ -144,3 +144,6 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn-danger.on { background: var(--bad); color: #fff; border-color: var(--bad); }
 .duty-opt input[type="radio"] { appearance: auto; -webkit-appearance: radio; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 3px 0 0; border: 0; box-shadow: none; background: none; accent-color: var(--gold); flex: none; }
+.me-events { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.h-sub { font-size: 1rem; margin: 0 0 10px; }
+.me-thumb { width: 52px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--s2); flex: none; display: block; }

@@ -69,3 +69,5 @@ export interface Fund { received: number; spent: number; balance: number; suppor
 export interface Donor { donor_name: string; amount: number; approved_at: string }
 export interface FundExpense { id: string; name: string; amount: number; expense_date: string; bn: BnFields }
 export interface ContentRow { key: string; en: string; bn: string }
+
+export interface MemberEvent { id: string; title: string; bn: BnFields; event_date: string | null; note: string; photos: string[]; position: number; program: { slug: string; title: string; bn: BnFields } | null }

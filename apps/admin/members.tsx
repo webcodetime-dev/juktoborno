@@ -3,7 +3,7 @@ import { must, supabase } from "@shared/supabase";
 import { useAuth, useData, usePrefs, useToast } from "@shared/core";
 import { Avatar, Badge, Card, Empty, Failed, Field, Loading, Sheet, Tabs } from "@shared/ui";
 import { Icon } from "@shared/icons";
-import { EditSheet, loadMembers, statusTone, when, day, type FieldDef, type MemberLite, type Row } from "./kit";
+import { EditSheet, loadMembers, loadPrograms, statusTone, when, day, type FieldDef, type MemberLite, type Row } from "./kit";
 
 export const ROLES: [string, string, string][] = [
   ["admin", "Admin", "অ্যাডমিন"],
@@ -119,6 +119,7 @@ function MemberEditor({ row, onClose, onSaved }: { row: Row; onClose: () => void
       {() => (
         <>
           <p className="muted small">{L("Login email", "লগইন ইমেইল")}: {row.email} {row.member_id && <>· {L("Member ID", "মেম্বার আইডি")}: <strong>{row.member_id}</strong></>}</p>
+          {row.member_id && <MemberEvents code={row.member_id} />}
           <RolesEditor userId={row.id} />
           <Documents userId={row.id} />
           <EditHistory userId={row.id} />
@@ -333,9 +334,72 @@ function Imported({ q }: { q: string }) {
           row={{ email: edit.email, member_id: edit.member_id, ...edit.data, bn: edit.data?.bn ?? {} }}
           onClose={() => setEdit(null)} onSaved={res.reload}
           transform={(p) => { const { member_id, ...data } = p; return { member_id: member_id || null, data: { ...edit.data, ...data } }; }}>
-          {() => <p className="muted small">{L("Sign-up email", "অ্যাকাউন্ট খোলার ইমেইল")}: <strong>{edit.email}</strong></p>}
+          {() => (
+            <>
+              <p className="muted small">{L("Sign-up email", "অ্যাকাউন্ট খোলার ইমেইল")}: <strong>{edit.email}</strong></p>
+              {edit.member_id && <MemberEvents code={edit.member_id} />}
+            </>
+          )}
         </EditSheet>
       )}
     </>
+  );
+}
+
+/* ---------- Events a member took part in (shown on their public profile) ---------- */
+
+const EVENT_FIELDS: FieldDef[] = [
+  { key: "program_id", label: ["Program (if it is on the website)", "প্রোগ্রাম (ওয়েবসাইটে থাকলে)"], type: "program", half: true },
+  { key: "event_date", label: ["Date", "তারিখ"], type: "date", half: true },
+  { key: "title", label: ["Event name (if not a program above)", "আয়োজনের নাম (উপরের প্রোগ্রাম না হলে)"], bn: true },
+  { key: "note", label: ["What they did there (optional)", "সেখানে কী করেছেন (ইচ্ছা হলে)"], type: "textarea", bn: true },
+  { key: "photos", label: ["Their photos from this event", "এই আয়োজনে তার ছবি"], type: "gallery", bucket: "programs" },
+  { key: "position", label: ["Order", "ক্রম"], type: "number", half: true },
+];
+
+function MemberEvents({ code }: { code: string }) {
+  const { L } = usePrefs();
+  const [edit, setEdit] = useState<Row | null | undefined>(undefined);
+  const res = useData(async () => {
+    const [rows, programs] = await Promise.all([
+      must(supabase.from("member_events").select("*").eq("member_code", code).order("event_date", { ascending: false, nullsFirst: false }).order("position")),
+      loadPrograms(),
+    ]);
+    return { rows: rows as Row[], programs };
+  }, [code]);
+  const nameOf = (r: Row) => r.title || res.data?.programs.find((p) => p.id === r.program_id)?.title || L("Event", "আয়োজন");
+  return (
+    <section className="me-events">
+      <h3 className="h-sub">{L("Events with us (shown on their profile)", "যেসব আয়োজনে ছিলেন (প্রোফাইলে দেখায়)")}</h3>
+      {res.loading ? <Loading /> : res.error ? <Failed onRetry={res.reload} /> : (
+        <>
+          {res.data!.rows.length ? (
+            <div className="list">
+              {res.data!.rows.map((r) => (
+                <button key={r.id} type="button" className="item" onClick={() => setEdit(r)}>
+                  {Array.isArray(r.photos) && r.photos[0] ? <img className="me-thumb" src={r.photos[0]} alt="" /> : <span className="me-thumb" />}
+                  <span className="item-main"><span className="item-title">{nameOf(r)}</span><span className="item-sub">{r.event_date ? day(r.event_date) : ""}{Array.isArray(r.photos) && r.photos.length ? ` · ${r.photos.length} ${L("photos", "ছবি")}` : ""}</span></span>
+                </button>
+              ))}
+            </div>
+          ) : <p className="muted small">{L("No events added yet.", "এখনো কোনো আয়োজন যোগ করা হয়নি।")}</p>}
+          <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => setEdit(null)}><Icon name="plus" size={16} />{L("Add event", "আয়োজন যোগ করুন")}</button>
+        </>
+      )}
+      {edit !== undefined && (
+        <EditSheet title={edit ? nameOf(edit) : L("Add event", "আয়োজন যোগ করুন")} table="member_events" fields={EVENT_FIELDS} row={edit}
+          defaults={{ member_code: code, photos: [], position: 0 }}
+          transform={async (p) => {
+            const out: Row = { ...p, member_code: code };
+            if (!out.title && !out.program_id) throw new Error(L("Choose a program or write the event name.", "একটা প্রোগ্রাম বাছুন বা আয়োজনের নাম লিখুন।"));
+            if (out.program_id && !out.event_date) {
+              const prog = (await must(supabase.from("programs").select("program_date").eq("id", out.program_id))) as Row[];
+              out.event_date = prog[0]?.program_date ?? null;
+            }
+            return out;
+          }}
+          onClose={() => setEdit(undefined)} onSaved={res.reload} />
+      )}
+    </section>
   );
 }

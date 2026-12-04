@@ -477,9 +477,17 @@ export function Members() {
 }
 
 export function MemberDetail({ slug }: { slug: string }) {
-  const { t, lang } = useI18n();
+  const { t, lang, num } = useI18n();
   const members = useLoad(api.members);
   const m = members.data?.find((x) => x.slug === slug);
+  const events = useLoad(() => (m?.member_id ? api.memberEvents(m.member_id) : Promise.resolve([])), [m?.member_id]);
+  const [zoom, setZoom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setZoom(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom]);
   if (!members.loading && !members.error && !m) return <NotFound />;
   if (!m) return <section className="sec wrap"><Status loading={members.loading} error={members.error}>{null}</Status></section>;
   const name = pick(m, "full_name", lang);
@@ -499,6 +507,12 @@ export function MemberDetail({ slug }: { slug: string }) {
           <span className="badge"><i aria-hidden="true" />{t.members.verified}</span>
           <h1 className="pf-name">{name}</h1>
           <p className="pf-role"><span lang={lang} className="role-bn">{roleIn(m, lang)}</span></p>
+          {(since || (events.data?.length ?? 0) > 0) && (
+            <p className="pf-journey">
+              {since && <span>{t.members.withUs.replace("{d}", since)}</span>}
+              {(events.data?.length ?? 0) > 0 && <span>{t.members.eventsCount.replace("{n}", num(events.data!.length))}</span>}
+            </p>
+          )}
           <div className="pf-links">
             {links.filter(([, u]) => u).map(([l, u]) => <a key={l} href={u} target={u.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{l}</a>)}
             {m.phone && <span className="muted">{m.phone}</span>}
@@ -508,6 +522,33 @@ export function MemberDetail({ slug }: { slug: string }) {
       <section className="sec wrap pf-body">
         <div>
           {m.bio && (<><h2 className="h3">{t.members.about}</h2><p className="lead">{pick(m, "bio", lang)}</p></>)}
+          {(events.data?.length ?? 0) > 0 && (
+            <div className="pf-events">
+              <h2 className="h3">{t.members.eventsTitle}</h2>
+              {events.data!.map((e) => {
+                const title = e.title ? pick(e, "title", lang) : e.program ? pick(e.program, "title", lang) : "";
+                const note = pick(e, "note", lang);
+                return (
+                  <article key={e.id} className="pf-event">
+                    <header>
+                      <h3>{e.program ? <Link to={`program-${e.program.slug}`}>{title}</Link> : title}</h3>
+                      {e.event_date && <span className="muted">{fmtDate(e.event_date, lang)}</span>}
+                    </header>
+                    {note && <p>{note}</p>}
+                    {e.photos?.length > 0 && (
+                      <div className="pf-photos">
+                        {e.photos.map((u) => (
+                          <button key={u} type="button" onClick={() => setZoom(u)} aria-label={title}>
+                            <img src={u} alt="" loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
           <dl className="info">
             <div><dt>{t.members.info.role}</dt><dd>{roleIn(m, lang)}</dd></div>
             {m.member_id && <div><dt>{t.members.info.id}</dt><dd className="mono-id">{m.member_id}</dd></div>}
@@ -524,6 +565,12 @@ export function MemberDetail({ slug }: { slug: string }) {
           </div>
         </aside>
       </section>
+      {zoom && (
+        <div className="pf-zoom" role="dialog" aria-modal="true" onClick={() => setZoom(null)}>
+          <img src={zoom} alt="" />
+          <button type="button" className="pf-zoom-x" aria-label={lang === "bn" ? "বন্ধ করুন" : "Close"} onClick={() => setZoom(null)}>×</button>
+        </div>
+      )}
     </>
   );
 }
