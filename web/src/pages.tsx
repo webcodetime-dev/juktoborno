@@ -477,10 +477,9 @@ export function Members() {
 }
 
 export function MemberDetail({ slug }: { slug: string }) {
-  const { t, num, lang } = useI18n();
+  const { t, lang } = useI18n();
   const members = useLoad(api.members);
   const m = members.data?.find((x) => x.slug === slug);
-  const duties = useLoad(() => (m ? api.duties(m.position, m.member_id) : Promise.resolve([])), [m?.position, m?.member_id]);
   if (!members.loading && !members.error && !m) return <NotFound />;
   if (!m) return <section className="sec wrap"><Status loading={members.loading} error={members.error}>{null}</Status></section>;
   const name = pick(m, "full_name", lang);
@@ -509,14 +508,6 @@ export function MemberDetail({ slug }: { slug: string }) {
       <section className="sec wrap pf-body">
         <div>
           {m.bio && (<><h2 className="h3">{t.members.about}</h2><p className="lead">{pick(m, "bio", lang)}</p></>)}
-          {(duties.data?.length ?? 0) > 0 && (
-            <>
-              <h2 className="h3 pf-sub">{t.members.duties}</h2>
-              <ol className="duties">
-                {duties.data!.map((d, i) => <li key={d.id}><span className="n">{num(i + 1)}</span>{pick(d, "title", lang)}</li>)}
-              </ol>
-            </>
-          )}
           <dl className="info">
             <div><dt>{t.members.info.role}</dt><dd>{roleIn(m, lang)}</dd></div>
             {m.member_id && <div><dt>{t.members.info.id}</dt><dd className="mono-id">{m.member_id}</dd></div>}
