@@ -169,3 +169,6 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .inv-approve h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 6px; }
 .inv-ok { border-color: color-mix(in srgb, var(--good) 60%, transparent); }
 @media (min-width: 900px) { .inv-review { grid-template-columns: 300px 1fr; align-items: start; } .inv-approve { grid-column: 1 / -1; } }
+.dm-list { max-height: 420px; overflow-y: auto; }
+.dm-item { cursor: pointer; }
+.dm-item input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--gold); flex: none; }

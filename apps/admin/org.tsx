@@ -400,8 +400,79 @@ export function Groups() {
           </div>
         )}
       </Card>
+      <DirectMessages />
       {open !== undefined && <GroupEditor group={open} current={open ? res.data!.cm.filter((x) => x.conversation_id === open.id) : []} onClose={() => setOpen(undefined)} onSaved={res.reload} />}
     </div>
+  );
+}
+
+/* Who may message other members one to one. Admins always can. */
+function DirectMessages() {
+  const { L } = usePrefs();
+  const toast = useToast();
+  const res = useData(async () => {
+    const [set, members] = await Promise.all([
+      must(supabase.from("app_settings").select("value").eq("key", "direct_messages")),
+      loadMembers(true),
+    ]);
+    const v = (set as Row[])[0]?.value ?? {};
+    return { mode: (v.mode ?? "selected") as "off" | "selected" | "all", users: (v.users ?? []) as string[], members: members.filter(isActive) };
+  }, []);
+  const [mode, setMode] = useState<"off" | "selected" | "all" | null>(null);
+  const [users, setUsers] = useState<string[] | null>(null);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (res.loading) return <Card title={L("Direct messages", "সরাসরি মেসেজ")}><Loading /></Card>;
+  if (res.error || !res.data) return <Card title={L("Direct messages", "সরাসরি মেসেজ")}><Failed onRetry={res.reload} /></Card>;
+  const m = mode ?? res.data.mode;
+  const u = users ?? res.data.users;
+  const dirty = m !== res.data.mode || JSON.stringify([...u].sort()) !== JSON.stringify([...res.data.users].sort());
+  const isAdmin = (x: MemberLite) => x.roles.includes("admin");
+  const list = res.data.members.filter((x) => !q || `${x.full_name} ${x.position} ${x.member_id ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const toggle = (id: string) => setUsers(u.includes(id) ? u.filter((x) => x !== id) : [...u, id]);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await must(supabase.from("app_settings").upsert({ key: "direct_messages", value: { mode: m, users: u }, updated_at: new Date().toISOString() }));
+      toast(L("Saved", "সেভ হয়েছে"));
+      setMode(null); setUsers(null); res.reload();
+    } catch (e) { toast((e as Error).message, "bad"); }
+    setBusy(false);
+  };
+  const allowed = m === "all" ? res.data.members.length : m === "off" ? 0 : res.data.members.filter((x) => isAdmin(x) || u.includes(x.id)).length;
+  return (
+    <Card title={L("Direct messages between members", "মেম্বারদের নিজেদের মধ্যে সরাসরি মেসেজ")}>
+      <div className="stack">
+        <p className="muted small">{L("Members with access see a New chat button in the app and can message any member one to one. The other person can reply. Admins can always message anyone.", "যাদের অনুমতি আছে তারা অ্যাপে \"নতুন চ্যাট\" বাটন পাবেন, আর যেকোনো মেম্বারকে আলাদা করে মেসেজ করতে পারবেন। যাকে মেসেজ করা হবে তিনি উত্তর দিতে পারবেন। অ্যাডমিনরা সবসময় সবাইকে মেসেজ করতে পারেন।")}</p>
+        <div className="pill-row">
+          {([["off", L("Off", "বন্ধ")], ["selected", L("Only members I choose", "শুধু যাদের বেছে দেব")], ["all", L("Everyone", "সবার জন্য চালু")]] as const).map(([k, t]) => (
+            <button key={k} type="button" className="chip" aria-pressed={m === k} onClick={() => setMode(k)}>{t}</button>
+          ))}
+        </div>
+        <p className="small">{L(`${allowed} of ${res.data.members.length} members can start direct chats.`, `${res.data.members.length} জনের মধ্যে ${allowed} জন সরাসরি মেসেজ শুরু করতে পারবেন।`)}</p>
+        {m === "selected" && (
+          <>
+            <div className="toolbar">
+              <input placeholder={L("Search members", "সদস্য খুঁজুন")} value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUsers(res.data!.members.filter((x) => !isAdmin(x)).map((x) => x.id))}>{L("Select all", "সবাইকে বাছুন")}</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUsers([])}>{L("Clear", "সব বাদ দিন")}</button>
+            </div>
+            <div className="list dm-list">
+              {list.map((x) => (
+                <label key={x.id} className="item dm-item">
+                  <Avatar name={x.full_name} src={x.avatar_url} size={38} />
+                  <span className="item-main"><span className="item-title">{x.full_name || x.member_id}</span><span className="item-sub">{x.position || x.member_id}</span></span>
+                  {isAdmin(x)
+                    ? <Badge tone="gold">{L("Admin · always", "অ্যাডমিন · সবসময়")}</Badge>
+                    : <input type="checkbox" checked={u.includes(x.id)} onChange={() => toggle(x.id)} aria-label={x.full_name} />}
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        {dirty && <button className="btn btn-gold" disabled={busy} onClick={save}>{busy ? L("Saving…", "সেভ হচ্ছে…") : L("Save", "সেভ করুন")}</button>}
+      </div>
+    </Card>
   );
 }
 

@@ -37,6 +37,13 @@ export function loadDirectory(force = false) {
   return dirCache;
 }
 
+let dmCache: Promise<boolean> | null = null;
+/** Whether the admin lets me start direct chats. */
+export function loadDmAccess(force = false) {
+  if (!dmCache || force) dmCache = Promise.resolve(supabase.rpc("my_dm_access")).then(({ data }) => !!data);
+  return dmCache;
+}
+
 function timeLabel(iso: string, lang: "en" | "bn") {
   const d = new Date(iso), now = new Date();
   if (d.toDateString() === now.toDateString()) return new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { hour: "numeric", minute: "2-digit" }).format(d);
@@ -61,9 +68,9 @@ export function useUnread() {
 export function Inbox() {
   const { L, lang } = usePrefs();
   const inbox = useData(async () => {
-    const [{ data, error }, dir] = await Promise.all([supabase.rpc("get_inbox"), loadDirectory()]);
+    const [{ data, error }, dir, dm] = await Promise.all([supabase.rpc("get_inbox"), loadDirectory(), loadDmAccess(true)]);
     if (error) throw error;
-    return { rows: (data ?? []) as InboxRow[], dir };
+    return { rows: (data ?? []) as InboxRow[], dir, dm };
   });
   const [picking, setPicking] = useState(false);
   const [q, setQ] = useState("");
@@ -84,7 +91,9 @@ export function Inbox() {
     <div className="stack">
       <div className="search"><Icon name="search" /><input placeholder={L("Search chats", "চ্যাট খুঁজুন")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       {inbox.loading && !inbox.data ? <Loading /> : inbox.error ? <Failed onRetry={inbox.reload} /> : rows.length === 0 ? (
-        <Empty icon="chat" text={L("No chats yet. Start one with a team member.", "এখনো কোনো চ্যাট নেই। টিমের কারো সাথে শুরু করুন।")} action={<button className="btn btn-gold" onClick={() => setPicking(true)}>{L("New chat", "নতুন চ্যাট")}</button>} />
+        inbox.data?.dm
+          ? <Empty icon="chat" text={L("No chats yet. Start one with a team member.", "এখনো কোনো চ্যাট নেই। টিমের কারো সাথে শুরু করুন।")} action={<button className="btn btn-gold" onClick={() => setPicking(true)}>{L("New chat", "নতুন চ্যাট")}</button>} />
+          : <Empty icon="chat" text={L("No chats yet. Groups the admin adds you to show here.", "এখনো কোনো চ্যাট নেই। অ্যাডমিন যে গ্রুপে যোগ করবেন সেগুলো এখানে দেখাবে।")} />
       ) : (
         <div className="card list chat-list">
           {rows.map((r) => (
@@ -102,7 +111,7 @@ export function Inbox() {
           ))}
         </div>
       )}
-      <button className="fab" onClick={() => setPicking(true)} aria-label={L("New chat", "নতুন চ্যাট")}><Icon name="plus" size={24} /></button>
+      {inbox.data?.dm && <button className="fab" onClick={() => setPicking(true)} aria-label={L("New chat", "নতুন চ্যাট")}><Icon name="plus" size={24} /></button>}
       {picking && <MemberPicker onClose={() => setPicking(false)} />}
     </div>
   );
@@ -116,7 +125,10 @@ function MemberPicker({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const start = async (id: string) => {
     const { data, error } = await supabase.rpc("start_direct_chat", { _other: id });
-    if (error) { toast(L("Could not start chat.", "চ্যাট শুরু করা যায়নি।"), "bad"); return; }
+    if (error) {
+      toast(/no_dm_access/.test(error.message) ? L("You need the admin's permission to message members directly.", "সরাসরি মেসেজ করতে অ্যাডমিনের অনুমতি লাগবে।") : L("Could not start chat.", "চ্যাট শুরু করা যায়নি।"), "bad");
+      return;
+    }
     onClose();
     navigate(`/chat/${data}`);
   };
@@ -170,7 +182,8 @@ export function Conversation({ id }: { id: string }) {
       loadDirectory(),
     ]);
     if (conv.error) throw conv.error;
-    return { conv: conv.data as { id: string; type: string; title: string; description: string; only_admins_post: boolean } | null, members: (members.data ?? []) as { user_id: string; role: string }[], dir };
+    const post = conv.data ? await supabase.rpc("can_post", { _cid: id, _uid: me }).then((r) => r.data !== false) : false;
+    return { conv: conv.data as { id: string; type: string; title: string; description: string; only_admins_post: boolean } | null, members: (members.data ?? []) as { user_id: string; role: string }[], dir, post };
   }, [id]);
 
   const markRead = () => supabase.from("conversation_members").update({ last_read_at: new Date().toISOString() }).eq("conversation_id", id).eq("user_id", me).then(() => window.dispatchEvent(new Event("jb:read")));
@@ -198,7 +211,7 @@ export function Conversation({ id }: { id: string }) {
   const other = conv?.type === "direct" ? meta.data?.members.find((m) => m.user_id !== me) : undefined;
   const title = conv?.type === "group" ? conv.title : person(other?.user_id ?? null)?.full_name || L("Chat", "চ্যাট");
   const myRole = meta.data?.members.find((m) => m.user_id === me)?.role;
-  const canPost = conv ? !conv.only_admins_post || myRole === "admin" || has("admin") : false;
+  const canPost = conv ? (!conv.only_admins_post || myRole === "admin" || has("admin")) && meta.data?.post !== false : false;
 
   const send = async (e?: FormEvent, atts: Att[] = []) => {
     e?.preventDefault();
@@ -294,7 +307,9 @@ export function Conversation({ id }: { id: string }) {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 900px)").matches) { e.preventDefault(); void send(); } }} />
           <button className="send" disabled={sending || !text.trim()} aria-label={L("Send", "পাঠান")}><Icon name="send" /></button>
         </form>
-      ) : conv && <p className="composer muted small">{L("Only group admins can post here.", "এই গ্রুপে শুধু অ্যাডমিনরা লিখতে পারেন।")}</p>}
+      ) : conv && <p className="composer muted small">{conv.type === "direct"
+        ? L("Direct messages are turned off for this chat by the admin. You can still read it.", "অ্যাডমিন এই চ্যাটে সরাসরি মেসেজ বন্ধ রেখেছেন। আগের মেসেজগুলো পড়তে পারবেন।")
+        : L("Only group admins can post here.", "এই গ্রুপে শুধু অ্যাডমিনরা লিখতে পারেন।")}</p>}
       {showInfo && meta.data && conv && (
         <Sheet title={conv.type === "group" ? conv.title : title} onClose={() => setShowInfo(false)}>
           <div className="stack">
