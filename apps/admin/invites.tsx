@@ -4,6 +4,7 @@ import { useData, usePrefs, useToast } from "@shared/core";
 import { Avatar, Badge, Card, Empty, Failed, Field, Loading, Sheet, Tabs } from "@shared/ui";
 import { Icon } from "@shared/icons";
 import { day, when, type Row } from "./kit";
+import { ALL_POS, posRank } from "./content";
 
 /* Invite links for new principal members.
    Make a link › send it › the person fills in the form at juktoborno.org/invite/<token> › approve here.
@@ -24,16 +25,24 @@ const DEFAULT_POS: [string, string][] = [
 ];
 const MODE: Record<string, [string, string]> = { online: ["Online", "অনলাইন"], offline: ["Offline", "অফলাইন"], both: ["Both online and offline", "অনলাইন ও অফলাইন দুটোই"] };
 
+// Every position used anywhere: Duties (principal_duties), members and imported members.
+// The Bangla name comes from a member who already holds the position.
 async function loadPositions(): Promise<[string, string][]> {
-  const [p, i] = await Promise.all([
+  const [d, p, i] = await Promise.all([
+    supabase.from("principal_duties").select("position").limit(5000),
     supabase.from("profiles").select("position,bn"),
     supabase.from("member_imports").select("data"),
   ]);
   const m = new Map<string, string>(DEFAULT_POS);
-  for (const r of p.data ?? []) if (r.position && !m.get(r.position)) m.set(r.position, r.bn?.position ?? "");
-  for (const r of i.data ?? []) { const d = r.data ?? {}; if (d.position && !m.get(d.position)) m.set(d.position, d.bn?.position ?? ""); }
-  for (const r of p.data ?? []) if (r.position && !m.has(r.position)) m.set(r.position, "");
-  return [...m.entries()];
+  const add = (en?: string, bn?: string) => {
+    const k = (en ?? "").trim();
+    if (!k || k === ALL_POS) return;
+    if (!m.get(k)) m.set(k, (bn ?? "").trim());
+  };
+  for (const r of p.data ?? []) add(r.position, r.bn?.position);
+  for (const r of i.data ?? []) add(r.data?.position, r.data?.bn?.position);
+  for (const r of d.data ?? []) add(r.position, "");
+  return [...m.entries()].sort((a, b) => posRank(a[0]) - posRank(b[0]) || a[0].localeCompare(b[0]));
 }
 
 function waLink(phone: string, text: string) {
@@ -146,6 +155,11 @@ function PositionPicker({ en, bn, onChange }: { en: string; bn: string; onChange
           <option value="__other">{L("Other position…", "অন্য পদ…")}</option>
         </select>
       </Field>
+      {!custom && en && !opts.find(([x]) => x === en)?.[1] && (
+        <Field label={L("Position in Bangla", "পদ (বাংলায়)")} hint={L("This position has no Bangla name yet. Write it once; it is used on the Bangla website.", "এই পদের বাংলা নাম এখনো নেই। একবার লিখে দিন, বাংলা ওয়েবসাইটে এটা দেখাবে।")}>
+          <input value={bn} onChange={(e) => onChange(en, e.target.value)} placeholder={L("e.g. Photographer in Bangla", "যেমন: ফটোগ্রাফার")} />
+        </Field>
+      )}
       {custom && (
         <div className="row2">
           <Field label={L("Position in English", "পদ (ইংরেজিতে)")}><input value={en} onChange={(e) => onChange(e.target.value, bn)} placeholder="Media Secretary" /></Field>
