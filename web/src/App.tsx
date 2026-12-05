@@ -5,10 +5,12 @@ import { Privacy, Terms } from "./legal";
 import { About, Contact, Donate, Home, Login, MemberDetail, Members, NotFound, ProgramDetail, Programs, Settings, StoryPage, Upcoming, Verify } from "./pages";
 
 const InvitePage = lazy(() => import("./invite"));
+const GuidePage = lazy(() => import("./guide"));
 
 export default function App() {
   const { page, slug } = useRoute();
   if (page === "invite") return <Suspense fallback={null}><InvitePage token={slug} /></Suspense>;
+  if (page === "guide") return <Suspense fallback={null}><GuidePage /></Suspense>;
   let view;
   switch (page) {
     case "about": view = <About />; break;

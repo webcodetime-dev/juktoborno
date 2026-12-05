@@ -1,0 +1,90 @@
+/* Guide for new principal members (/guide). Built on the invite page's shell (invite.css). */
+.gd { padding-bottom: 60px; }
+.gd-topcta { color: #000; background: var(--gold); border-radius: 999px; padding: 7px 16px; font-weight: 700; text-decoration: none; font-size: .9rem; }
+.gd-hero, .gd-sec { max-width: 860px; margin: 0 auto; padding-left: var(--gut); padding-right: var(--gut); }
+.gd-hero { padding-top: clamp(28px, 6vw, 60px); padding-bottom: 12px; }
+.gd-kicker { margin: 0 0 6px; color: var(--gold); font-weight: 650; }
+.gd-hero h1 { margin: 0; font-size: clamp(1.9rem, 6.4vw, 3.2rem); line-height: 1.15; font-weight: 750; }
+.gd-hero h1 .iv-art { display: block; font-size: 1.25em; line-height: 1.1; }
+.gd-lead { margin: 14px 0 0; color: var(--muted); font-size: 1.08rem; max-width: 52ch; line-height: 1.65; }
+.gd-map { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.gd-map a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px 9px 11px; border-radius: 999px; border: 1px solid var(--line2); color: var(--text); text-decoration: none; font-weight: 600; font-size: .95rem; background: var(--s1); }
+.gd-map a svg { color: var(--gold); }
+.gd-map a:hover { border-color: var(--gold); }
+
+.gd-sec { padding-top: clamp(36px, 7vw, 64px); scroll-margin-top: 10px; }
+.gd-sec h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: clamp(1.35rem, 4.2vw, 1.9rem); line-height: 1.25; }
+.gd-sec h2 > span { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--gold); color: #000; display: grid; place-items: center; font-size: 1.05rem; font-weight: 800; }
+.gd-sub { margin: 0 0 18px; color: var(--muted); line-height: 1.65; max-width: 60ch; }
+.gd-note { margin: 14px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+
+.gd-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.gd-card { display: grid; gap: 6px; align-content: start; padding: 16px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); }
+.gd-card i { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(242, 194, 48, .12); color: var(--gold); margin-bottom: 4px; }
+.gd-card strong { font-size: 1.05rem; }
+.gd-card span { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.gd-photos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
+.gd-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+
+.gd-steps { display: grid; gap: 10px; margin-bottom: 18px; }
+.gd-step { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.gd-step b { width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid var(--gold); color: var(--gold); display: grid; place-items: center; font-size: 1.05rem; }
+.gd-step strong { display: block; font-size: 1.05rem; }
+.gd-step span { color: var(--muted); line-height: 1.55; }
+
+.gd-board { border-radius: 16px; overflow: hidden; border: 1px solid var(--line2); }
+.gd-row { display: grid; grid-template-columns: 1fr 64px 72px; align-items: center; gap: 8px; padding: 11px 14px; border-top: 1px solid var(--line); }
+.gd-row:first-child { border-top: 0; }
+.gd-head { background: #15130e; color: var(--muted); font-size: .85rem; font-weight: 650; }
+.gd-head span:not(:first-child) { text-align: center; }
+.gd-what { display: flex; align-items: center; gap: 10px; line-height: 1.45; }
+.gd-what i { flex: none; color: var(--gold); display: grid; }
+.gd-plus, .gd-minus { text-align: center; font-size: 1.05rem; font-weight: 800; border-radius: 8px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.gd-plus { color: #4ee09f; background: rgba(18, 160, 111, .14); }
+.gd-minus { color: #ff8796; background: rgba(244, 42, 65, .13); }
+
+.gd-flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 16px; counter-reset: f; }
+.gd-flow-item { position: relative; padding: 18px 16px; border-radius: 16px; border: 1.5px solid var(--line2); display: grid; gap: 4px; }
+.gd-flow-item strong { font-size: 1.1rem; }
+.gd-flow-item span { color: var(--muted); }
+.gd-flow-item.good { border-color: rgba(18, 160, 111, .7); }
+.gd-flow-item.good span { color: #4ee09f; }
+.gd-flow-item.bad { border-color: rgba(244, 42, 65, .6); }
+.gd-flow-item.bad span { color: #ff8796; }
+.gd-flow-item.gold { border-color: var(--gold); background: rgba(242, 194, 48, .08); }
+.gd-flow-item.gold span { color: var(--gold); font-weight: 650; }
+.gd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gd-list li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; line-height: 1.6; }
+.gd-list svg { color: var(--gold); margin-top: 2px; }
+.gd-list b { color: var(--text); }
+
+.gd-money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gd-money div { padding: 18px 16px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); display: grid; gap: 2px; }
+.gd-money b { font-size: clamp(1.9rem, 6vw, 2.5rem); color: var(--gold); line-height: 1.1; }
+.gd-money span { font-weight: 700; }
+.gd-money small { color: var(--muted); line-height: 1.45; margin-top: 2px; }
+
+.gd .iv-rules { margin-top: 4px; }
+.gd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.gd-box { padding: 16px; border-radius: 16px; border: 1px solid var(--line2); }
+.gd-box h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1.05rem; }
+.gd-box h3 svg { color: var(--gold); }
+.gd-box ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--muted); }
+.gd-minus-note { margin: 10px 0 0; font-size: .875rem; color: #ff8796; font-weight: 650; }
+.gd-box:last-child .gd-minus-note { color: var(--gold); }
+
+.gd-end { text-align: center; }
+.gd-end-h { justify-content: center; }
+.gd-end .gd-sub { margin-left: auto; margin-right: auto; }
+.gd-cta { display: inline-flex; min-height: 54px; padding: 0 30px; border-radius: 12px; font-size: 1.08rem; }
+
+@media (max-width: 760px) {
+  .gd-cards { grid-template-columns: 1fr 1fr; }
+  .gd-photos { grid-template-columns: repeat(3, 1fr); }
+  .gd-flow, .gd-money { grid-template-columns: 1fr; }
+  .gd-money div { grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+  .gd-money b { grid-row: span 2; }
+  .gd-two { grid-template-columns: 1fr; }
+  .gd-row { grid-template-columns: 1fr 48px 52px; padding: 10px 12px; }
+  .gd-what { font-size: .95rem; }
+}

@@ -204,3 +204,6 @@ html:lang(bn) .iv-rules li::before { content: counter(r, bengali); }
   .iv-done-mark circle, .iv-done-mark path { animation: none; stroke-dashoffset: 0; }
   .iv-spin { animation-duration: 2s; }
 }
+.iv-guide { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(242, 194, 48, .5); background: rgba(242, 194, 48, .08); color: var(--gold); text-decoration: none; font-weight: 650; line-height: 1.4; }
+.iv-guide::after { content: "→"; }
+.iv-guide:hover { border-color: var(--gold); }

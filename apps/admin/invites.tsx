@@ -12,6 +12,7 @@ import { ALL_POS, posRank } from "./content";
 
 const SITE = "https://juktoborno.org";
 const APP_URL = "https://app.juktoborno.org";
+const GUIDE_PDF = "https://juktoborno.org/member-guide.pdf";
 const linkOf = (token: string) => `${SITE}/invite/${token}`;
 type Tab = "submitted" | "open" | "approved" | "closed";
 const isExpired = (r: Row) => (r.status === "open" || r.status === "processing") && new Date(r.expires_at) <= new Date();
@@ -211,8 +212,11 @@ function LinkSheet({ row, onClose, onChanged }: { row: Row; onClose: () => void;
   const { L } = usePrefs();
   const toast = useToast();
   const url = linkOf(row.token);
-  const hello = row.label ? `${row.label}, ` : "";
-  const msg = `${hello}যুক্তবর্ণ সংঘে প্রিন্সিপাল মেম্বার হিসেবে যুক্ত হতে এই লিংকে গিয়ে আপনার তথ্য দিন:\n${url}\n\nলিংকটা ${day(row.expires_at)} পর্যন্ত চলবে।`;
+  const guide = `${SITE}/guide?i=${row.token}`;
+  const msg = `${row.label ? `${row.label}, ` : ""}যুক্তবর্ণ সংঘে প্রিন্সিপাল মেম্বার হিসেবে যুক্ত হওয়ার আমন্ত্রণ।\n\n` +
+    `১. আগে এই গাইডটা পড়ে নিন (৩ মিনিট লাগবে):\n${guide}\n\n` +
+    `২. ভালো লাগলে এই ফর্মটা পূরণ করুন:\n${url}\n\n` +
+    `ফর্মের লিংকটা ${day(row.expires_at)} পর্যন্ত চলবে।`;
   const copy = async (text: string, what: string) => {
     try { await navigator.clipboard.writeText(text); toast(what); } catch { toast(L("Copy failed. Select the link and copy it.", "কপি হয়নি। লিংকটা সিলেক্ট করে কপি করুন।"), "bad"); }
   };
@@ -283,9 +287,17 @@ function Review({ row, onClose, onChanged }: { row: Row; onClose: () => void; on
   };
 
   const posText = (pos[1] || pos[0]) ? `পদ: ${pos[1] || pos[0]}\n` : "";
-  const welcome = result ? `প্রিয় ${d.full_name},\nযুক্তবর্ণ সংঘে আপনাকে স্বাগতম! আপনার তথ্য ভেরিফাই করা হয়েছে।\n\nমেম্বার আইডি: ${result.member_id}\n${posText}` +
-    `মেম্বার অ্যাপ: ${APP_URL}\nলগইন: ${d.email} আর ফর্মে দেওয়া পাসওয়ার্ড (অথবা "Continue with Google" দিয়ে এই Gmail)।` +
-    (result.slug ? `\nআপনার প্রোফাইল: ${SITE}/members/${result.slug}` : "") : "";
+  const welcome = result ? `প্রিয় ${d.full_name},\nযুক্তবর্ণ সংঘে আপনাকে স্বাগতম! আপনার তথ্য ভেরিফাই করা হয়েছে।\n\n` +
+    `মেম্বার আইডি: ${result.member_id}\n${posText}\n` +
+    `এখন যা করবেন:\n` +
+    `১. লগইন করুন: ${APP_URL}\n   ${d.email} আর ফর্মে দেওয়া পাসওয়ার্ড দিয়ে (অথবা "Continue with Google" চেপে এই Gmail দিয়ে)।\n` +
+    `২. চ্যাটে "যুক্তবর্ণ পরিবার" গ্রুপে আপনাকে যোগ করা হয়েছে। সবাইকে হাই বলুন!\n` +
+    `৩. "আরও › আমার দায়িত্ব"-এ আপনার পদের দায়িত্ব আর সবার দায়িত্ব লেখা আছে। দায়িত্ব না করলে পয়েন্ট কাটা যায়।\n` +
+    `৪. "পয়েন্ট ও লিডারবোর্ড"-এ সবার রেটিং দেখা যায়। লিডারবোর্ডে প্রথম হলে সংঘের পক্ষ থেকে পুরস্কার।\n` +
+    `৫. মাসিক ফান্ড ১০০ টাকা। হিসাব অ্যাপের "ফান্ড"-এ।\n\n` +
+    `কোথায় কী আছে, ছবিসহ গাইড:\n${GUIDE_PDF}\n` +
+    (result.slug ? `\nআপনার প্রোফাইল: ${SITE}/members/${result.slug}\n` : "") +
+    `\nকিছু না বুঝলে "যুক্তবর্ণ পরিবার" গ্রুপে জিজ্ঞেস করুন।` : "";
 
   return (
     <Sheet title={d.full_name || row.label || L("Form", "ফর্ম")} onClose={onClose} wide>

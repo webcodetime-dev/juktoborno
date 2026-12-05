@@ -325,6 +325,7 @@ export default function InvitePage({ token }: { token: string }) {
       <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { onPicked(e.target.files?.[0]); e.target.value = ""; }} />
       <section className={`iv-hello ${step > 0 ? "is-later" : ""}`}>
         <h1><span lang="bn" className="iv-art">স্বাগতম</span>{invite.label && <span className="iv-who">{invite.label}</span>}</h1>
+        <a className="iv-guide" href={`/guide?i=${token}`}>{L("New to Jukto Borno? Read the 3-minute guide first", "আগে ৩ মিনিটের গাইডটা পড়ে নিন: আমরা কী করি, আপনার কাজ, নিয়ম")}</a>
         <p>{L("Fill in these details to join the Jukto Borno family as a principal member. It takes about five minutes, and what you type is kept on this phone until you submit.", "প্রিন্সিপাল মেম্বার হিসেবে যুক্তবর্ণ পরিবারে যুক্ত হতে এই তথ্যগুলো দিন। মোটামুটি পাঁচ মিনিট লাগবে। জমা দেওয়ার আগ পর্যন্ত যা লিখবেন তা এই ফোনেই থেকে যাবে।")}</p>
       </section>
 

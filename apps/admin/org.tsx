@@ -393,7 +393,7 @@ export function Groups() {
             {res.data.groups.map((g) => (
               <button key={g.id} className="item" onClick={() => setOpen(g)}>
                 <Avatar name={g.title} src={g.avatar_url} size={42} />
-                <span className="item-main"><span className="item-title">{g.title}</span><span className="item-sub">{res.data!.cm.filter((x) => x.conversation_id === g.id).length} {L("members", "সদস্য")}{g.only_admins_post && ` · ${L("announcements only", "শুধু ঘোষণা")}`}</span></span>
+                <span className="item-main"><span className="item-title">{g.title}</span><span className="item-sub">{res.data!.cm.filter((x) => x.conversation_id === g.id).length} {L("members", "সদস্য")}{g.only_admins_post && ` · ${L("announcements only", "শুধু ঘোষণা")}`}{g.auto_join && ` · ${L("everyone joins", "সবাই যোগ হন")}`}</span></span>
                 <Icon name="edit" size={18} />
               </button>
             ))}
@@ -481,7 +481,7 @@ function GroupEditor({ group, current, onClose, onSaved }: { group: Row | null; 
   const toast = useToast();
   const { session } = useAuth();
   const members = useData(() => loadMembers(), []);
-  const [v, setV] = useState<Row>({ title: group?.title ?? "", description: group?.description ?? "", only_admins_post: group?.only_admins_post ?? false, avatar_url: group?.avatar_url ?? null });
+  const [v, setV] = useState<Row>({ title: group?.title ?? "", description: group?.description ?? "", only_admins_post: group?.only_admins_post ?? false, avatar_url: group?.avatar_url ?? null, auto_join: group?.auto_join ?? false });
   const [sel, setSel] = useState<string[]>(() => current.map((c) => c.user_id));
   const [admins, setAdmins] = useState<string[]>(() => current.filter((c) => c.role === "admin").map((c) => c.user_id));
   const [busy, setBusy] = useState(false);
@@ -496,8 +496,8 @@ function GroupEditor({ group, current, onClose, onSaved }: { group: Row | null; 
       const id = group?.id ?? crypto.randomUUID();
       const want = Array.from(new Set(group ? sel : [...sel, me]));
       const wantAdmins = Array.from(new Set(group ? admins : [...admins, me]));
-      if (group) await must(supabase.from("conversations").update({ title: v.title.trim(), description: v.description, only_admins_post: v.only_admins_post, avatar_url: v.avatar_url }).eq("id", id));
-      else await must(supabase.from("conversations").insert({ id, type: "group", title: v.title.trim(), description: v.description, only_admins_post: v.only_admins_post, avatar_url: v.avatar_url, created_by: me }));
+      if (group) await must(supabase.from("conversations").update({ title: v.title.trim(), description: v.description, only_admins_post: v.only_admins_post, avatar_url: v.avatar_url, auto_join: v.auto_join }).eq("id", id));
+      else await must(supabase.from("conversations").insert({ id, type: "group", title: v.title.trim(), description: v.description, only_admins_post: v.only_admins_post, avatar_url: v.avatar_url, auto_join: v.auto_join, created_by: me }));
       const had = current.map((c) => c.user_id);
       const removed = had.filter((u) => !want.includes(u));
       if (removed.length) await must(supabase.from("conversation_members").delete().eq("conversation_id", id).in("user_id", removed));
@@ -519,6 +519,7 @@ function GroupEditor({ group, current, onClose, onSaved }: { group: Row | null; 
           { key: "avatar_url", label: ["Group photo", "গ্রুপের ছবি"], type: "image", bucket: "site", half: true },
           { key: "description", label: ["About this group", "গ্রুপ সম্পর্কে"], type: "textarea" },
           { key: "only_admins_post", label: ["Only group admins can post (announcement group)", "শুধু গ্রুপ অ্যাডমিন পোস্ট করতে পারবেন (ঘোষণা গ্রুপ)"], type: "bool" },
+          { key: "auto_join", label: ["Every principal member joins automatically, now and when new members are approved", "সব প্রিন্সিপাল মেম্বার নিজে থেকে যোগ হবেন, নতুনরাও অনুমোদনের পর"], type: "bool" },
         ]} />
         <fieldset className="box">
           <legend>{L("Members", "সদস্য")} ({sel.length})</legend>
