@@ -172,3 +172,14 @@ details.box summary { cursor: pointer; font-weight: 700; font-size: .875rem; }
 .dm-list { max-height: 420px; overflow-y: auto; }
 .dm-item { cursor: pointer; }
 .dm-item input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--gold); flex: none; }
+
+/* ---------- Phone notifications ---------- */
+.push-status { display: flex; flex-wrap: wrap; gap: 8px; }
+.push-uploads { display: flex; flex-wrap: wrap; gap: 10px; }
+.push-uploads label { cursor: pointer; }
+.push-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; line-height: 1.55; }
+.push-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.push-stats div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: var(--s2); }
+.push-stats strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.push-stats span { font-size: .8rem; color: var(--muted, inherit); }
+.bad-text { color: var(--bad); }

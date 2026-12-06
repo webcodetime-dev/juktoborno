@@ -5,6 +5,7 @@ import { Avatar, Badge, Card, Empty, Failed, Field, Loading, Sheet, Tabs, shrink
 import { Icon } from "@shared/icons";
 import { fmtDate, fmtMoney, fmtNum, relTime } from "@shared/format";
 import { loadDirectory } from "./chat";
+import { PushNudge } from "./notify";
 
 /* ---------- types ---------- */
 interface Task { id: string; title: string; description: string; due_at: string | null; points: number; late_points: number; status: string; review_note: string; created_at: string }
@@ -50,6 +51,7 @@ export function Home() {
   const greet = hour < 12 ? L("Good morning", "শুভ সকাল") : hour < 17 ? L("Good afternoon", "শুভ দুপুর") : L("Good evening", "শুভ সন্ধ্যা");
   return (
     <div className="stack">
+      <PushNudge />
       <section className="hello">
         <span className="art" lang="bn">যুক্তবর্ণ</span>
         <h1>{greet}, {(profile?.full_name || "").split(" ")[0]}</h1>
@@ -473,9 +475,11 @@ export function Notifications() {
   const n = useData(() => must(supabase.from("notifications").select("*").eq("user_id", session!.user.id).order("created_at", { ascending: false }).limit(100)).then((x) => x as Notif[]));
   const markAll = async () => { await supabase.from("notifications").update({ read: true }).eq("user_id", session!.user.id).eq("read", false); n.reload(); };
   if (n.loading && !n.data) return <Loading />;
-  if (!n.data?.length) return <Empty icon="bell" text={L("No notifications.", "কোনো নোটিফিকেশন নেই।")} />;
+  const setup = <A to="/notification-settings" className="linkbtn">{L("Notification settings on this phone", "এই ফোনে নোটিফিকেশন সেটিং")}</A>;
+  if (!n.data?.length) return <div className="stack"><Empty icon="bell" text={L("No notifications.", "কোনো নোটিফিকেশন নেই।")} />{setup}</div>;
   return (
     <div className="stack">
+      {setup}
       {n.data.some((x) => !x.read) && <button className="btn btn-ghost" onClick={markAll}>{L("Mark all as read", "সব পড়া হয়েছে")}</button>}
       <div className="card list">{n.data.map((x) => (
         <div key={x.id} className={`item ${x.read ? "" : "unread-row"}`}>
@@ -568,6 +572,7 @@ export function More() {
     ["/points", "trophy", L("Points & leaderboard", "পয়েন্ট ও লিডারবোর্ড")],
     ["/duties", "list", L("My duties", "আমার দায়িত্ব")],
     ["/notifications", "bell", L("Notifications", "নোটিফিকেশন")],
+    ["/notification-settings", "settings", L("Notification settings", "নোটিফিকেশন সেটিং")],
     ["/profile", "user", L("My profile", "আমার প্রোফাইল")],
   ];
   return (

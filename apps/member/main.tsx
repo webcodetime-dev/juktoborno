@@ -1,3 +1,4 @@
+import "./push"; // reads the Android app's details from the address before anything else
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@shared/app.css";

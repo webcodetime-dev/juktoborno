@@ -5,6 +5,7 @@ import { Avatar, Loading } from "@shared/ui";
 import { Icon } from "@shared/icons";
 import logo from "@shared/assets/logo-small.webp";
 import { Conversation, Inbox, useUnread } from "./chat";
+import { NotificationSettings, usePushSync } from "./notify";
 import { Duties, Fund, Home, Meetings, More, Notices, Notifications, Points, Profile, TaskDetail, Tasks, useUnreadNotifs } from "./pages";
 
 export default function App() {
@@ -23,6 +24,7 @@ function Shell({ path }: { path: string }) {
   const { profile } = useAuth();
   const unread = useUnread();
   const notifs = useUnreadNotifs();
+  usePushSync();
   const seg = path.split("/").filter(Boolean);
 
   let title = L("Home", "হোম"), view: ReactNode, back: string | null = null, bare = false;
@@ -42,6 +44,7 @@ function Shell({ path }: { path: string }) {
     case "points": title = L("Points", "পয়েন্ট"); view = <Points />; back = "/more"; break;
     case "duties": title = L("My duties", "আমার দায়িত্ব"); view = <Duties />; back = "/more"; break;
     case "notifications": title = L("Notifications", "নোটিফিকেশন"); view = <Notifications />; back = "/more"; break;
+    case "notification-settings": title = L("Notification settings", "নোটিফিকেশন সেটিং"); view = <NotificationSettings />; back = "/more"; break;
     case "profile": title = L("My profile", "আমার প্রোফাইল"); view = <Profile />; back = "/more"; break;
     case "more": title = L("More", "আরও"); view = <More />; break;
     default: view = <p className="empty">{L("Page not found.", "পেজটি পাওয়া যায়নি।")}</p>;

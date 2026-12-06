@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The member app (app.juktoborno.org) as an Android app. It opens in Chrome as a
-     Trusted Web Activity, so sign-in with Google, notifications and uploads work as
-     on the web; app.juktoborno.org/.well-known/assetlinks.json proves the link. -->
+     Trusted Web Activity, so sign-in with Google and uploads work as on the web;
+     app.juktoborno.org/.well-known/assetlinks.json proves the link. Notifications come
+     natively through Firebase Cloud Messaging (FcmService). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <application
+        android:name=".JbApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -16,7 +19,7 @@
         <meta-data android:name="asset_statements" android:resource="@string/assetStatements" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".Launcher"
             android:exported="true"
             android:label="@string/launcherName">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="${defaultUrl}" />
@@ -53,11 +56,31 @@
 
         <service android:name="com.google.androidbrowserhelper.trusted.DelegationService"
             android:enabled="true" android:exported="true">
-            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@mipmap/ic_launcher" />
+            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_stat_jb" />
             <intent-filter>
                 <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Pushes from our server (Firebase Cloud Messaging) -->
+        <service android:name=".FcmService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_jb" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="general" />
+
+        <!-- Opens this app's notification, battery and auto-start settings for the member app's buttons -->
+        <activity android:name=".PhoneSettings" android:exported="true" android:excludeFromRecents="true"
+            android:noHistory="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="juktoborno" android:host="settings" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

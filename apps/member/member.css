@@ -61,3 +61,19 @@ a.stat:hover { background: var(--s3); }
 .month small { font-size: .75rem; font-weight: 650; }
 .month-paid small { color: var(--good); }
 .month-unpaid small { color: var(--bad); }
+
+/* ---------- Notifications set-up ---------- */
+.push-nudge { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--gold, #e2b33c) 45%, transparent); }
+.push-nudge > svg { color: var(--gold, #e2b33c); flex: none; }
+.push-nudge .btn { flex: none; }
+.push-check { display: flex; gap: 12px; align-items: flex-start; }
+.push-check .item-main { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.push-check .btn { margin-top: 2px; }
+.push-mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; margin-top: 1px; }
+.push-check.is-ok .push-mark { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); }
+.push-check.is-bad .push-mark { color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, transparent); }
+.push-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; line-height: 1.55; }
+.push-nudge { position: relative; padding-right: 40px; }
+.push-nudge .icon-btn { position: absolute; top: 2px; right: 2px; }
+.push-nudge .item-sub { white-space: normal; }
+.push-check .item-sub, .push-check .item-title { white-space: normal; }

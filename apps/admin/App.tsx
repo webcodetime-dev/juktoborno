@@ -8,6 +8,7 @@ import logo from "@shared/assets/logo-small.webp";
 import { taka } from "./kit";
 import { Applications, Members } from "./members";
 import { Invites } from "./invites";
+import { PushAdmin } from "./push";
 import { DutiesAdmin, PhotoStripAdmin, Posts, Programs, SiteSettings, SiteText, Stories } from "./content";
 import { Finance } from "./finance";
 import { APP, AppRules, Groups, MeetingsAdmin, NoticesAdmin, Notify, PointsAdmin, TasksAdmin } from "./org";
@@ -23,6 +24,7 @@ const PAGES: Page[] = [
   { path: "/requests", icon: "list", en: "Requests & messages", bn: "আবেদন ও মেসেজ", roles: ["admin"], view: () => <Applications />, group: "people" },
   { path: "/groups", icon: "group", en: "Chat & messages", bn: "চ্যাট ও মেসেজ", roles: ["admin"], view: () => <Groups />, group: "people" },
   { path: "/notify", icon: "bell", en: "Send notification", bn: "নোটিফিকেশন পাঠান", roles: ["dos", "it_web_secretary", ...FIN], view: () => <Notify />, group: "people" },
+  { path: "/push", icon: "bell", en: "Phone notifications", bn: "ফোনে নোটিফিকেশন", roles: ["admin"], view: () => <PushAdmin />, group: "people" },
   { path: "/tasks", icon: "tasks", en: "Tasks", bn: "টাস্ক", roles: ["it_web_secretary"], view: () => <TasksAdmin />, group: "work" },
   { path: "/points", icon: "trophy", en: "Points", bn: "পয়েন্ট", roles: ["it_web_secretary"], view: () => <PointsAdmin />, group: "work" },
   { path: "/notices", icon: "megaphone", en: "Notices", bn: "নোটিস", roles: ["dos"], view: () => <NoticesAdmin />, group: "work" },
