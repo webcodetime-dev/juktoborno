@@ -429,15 +429,16 @@ export function DutiesAdmin() {
           </Card>
         )}
 
-        <Card title={isAll ? L("Duties every principal member sees", "সব প্রিন্সিপাল মেম্বার যে দায়িত্বগুলো দেখেন") : L("Duties for everyone in this position", "এই পদের সবার দায়িত্ব")}>
+        <Card title={isAll ? L("Duties every principal member sees", "সব প্রিন্সিপাল মেম্বার যে দায়িত্বগুলো দেখেন") : L(`Duties for everyone in this position (${holders.length})`, `এই পদের সবার দায়িত্ব (${holders.length.toLocaleString("bn-BD")} জন)`)}>
           <DutyList rows={shared} defaults={{ position: sel, member_code: null, holder_name: null }} onChanged={res.reload} />
         </Card>
 
-        {[...byCode.entries()].map(([code, rows]) => {
+        {/* every member of the position gets a box for their own duties, even before they have any */}
+        {[...holders.filter((h) => !byCode.has(h.member_id)).map((h) => [h.member_id, [] as Row[]] as [string, Row[]]), ...byCode.entries()].map(([code, rows]) => {
           const who = personOf(code);
           return (
             <Card key={code} title={<>{L("Only for", "শুধু")} {who?.name ?? code} <span className="muted small">· {code}</span></>}
-              action={<PersonPicker people={people} exclude={[code]} label={L("Give to another member…", "অন্য সদস্যকে দিন…")} onPick={(p) => moveDuties(rows.map((r) => r.id), p)} />}>
+              action={rows.length ? <PersonPicker people={people} exclude={[code]} label={L("Give to another member…", "অন্য সদস্যকে দিন…")} onPick={(p) => moveDuties(rows.map((r) => r.id), p)} /> : undefined}>
               <DutyList rows={rows} defaults={{ position: sel, member_code: code, holder_name: null }} onChanged={res.reload} />
             </Card>
           );
