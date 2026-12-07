@@ -298,7 +298,7 @@ export function Stories() {
 
 export const ALL_POS = "All principal members";
 // Usual order of positions in the organization; any other position follows alphabetically.
-export const POS_ORDER = ["President", "Vice President", "General Secretary", "Joint General Secretary", "Organizing Secretary", "Deputy Organizing Secretary", "Finance Secretary", "IT & Web Secretary", "Editor", "Assistant Editor", "Writer", "Media & Publicity Secretary", "Community Engagement Secretary", "Social Media Coordinator", "Photographer", "Video Editor"];
+export const POS_ORDER = ["President", "Vice President", "General Secretary", "Joint General Secretary", "Organizing Secretary", "Deputy Organizing Secretary", "Finance Secretary", "Deputy Finance Secretary", "IT & Web Secretary", "Editor", "Assistant Editor", "Writer", "Media & Publicity Secretary", "Community Engagement Secretary", "Social Media Coordinator", "Photographer", "Video Editor"];
 export const posRank = (p: string) => { const i = POS_ORDER.indexOf(p); return i < 0 ? 100 : i; };
 
 interface DutyPerson { member_id: string; name: string; position: string; position_bn: string; avatar: string | null; source: "profile" | "import"; id: string }

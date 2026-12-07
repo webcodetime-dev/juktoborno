@@ -21,7 +21,7 @@ const tabOf = (r: Row): Tab =>
 
 const DEFAULT_POS: [string, string][] = [
   ["President", "সভাপতি"], ["Vice President", "সহ-সভাপতি"], ["General Secretary", "সাধারণ সম্পাদক"], ["Joint General Secretary", "যুগ্ম সাধারণ সম্পাদক"],
-  ["Organizing Secretary", "সাংগঠনিক সম্পাদক"], ["Deputy Organizing Secretary", "সহ-সাংগঠনিক সম্পাদক"], ["Finance Secretary", "অর্থ সম্পাদক"],
+  ["Organizing Secretary", "সাংগঠনিক সম্পাদক"], ["Deputy Organizing Secretary", "সহ-সাংগঠনিক সম্পাদক"], ["Finance Secretary", "অর্থ সম্পাদক"], ["Deputy Finance Secretary", "সহ-অর্থ সম্পাদক"],
   ["IT & Web Secretary", "আইটি ও ওয়েব সম্পাদক"], ["Editor", "সম্পাদক (এডিটর)"], ["Assistant Editor", "সহকারী সম্পাদক (এডিটর)"], ["Writer", "লেখক"],
 ];
 const MODE: Record<string, [string, string]> = { online: ["Online", "অনলাইন"], offline: ["Offline", "অফলাইন"], both: ["Both online and offline", "অনলাইন ও অফলাইন দুটোই"] };
