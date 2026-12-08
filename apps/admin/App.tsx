@@ -9,6 +9,7 @@ import { taka } from "./kit";
 import { Applications, Members } from "./members";
 import { Invites } from "./invites";
 import { PushAdmin } from "./push";
+import { TeamsAdmin } from "./teams";
 import { DutiesAdmin, PhotoStripAdmin, Posts, Programs, SiteSettings, SiteText, Stories } from "./content";
 import { Finance } from "./finance";
 import { APP, AppRules, Groups, MeetingsAdmin, NoticesAdmin, Notify, PointsAdmin, TasksAdmin } from "./org";
@@ -29,6 +30,7 @@ const PAGES: Page[] = [
   { path: "/points", icon: "trophy", en: "Points", bn: "পয়েন্ট", roles: ["it_web_secretary"], view: () => <PointsAdmin />, group: "work" },
   { path: "/notices", icon: "megaphone", en: "Notices", bn: "নোটিস", roles: ["dos"], view: () => <NoticesAdmin />, group: "work" },
   { path: "/meetings", icon: "calendar", en: "Meetings", bn: "মিটিং", roles: ["dos"], view: () => <MeetingsAdmin />, group: "work" },
+  { path: "/teams", icon: "group", en: "Teams", bn: "দল", roles: ["admin"], view: () => <TeamsAdmin />, group: "work" },
   { path: "/duties", icon: "shield", en: "Duties", bn: "দায়িত্ব", roles: ["admin"], view: () => <DutiesAdmin />, group: "work" },
   { path: "/finance", icon: "wallet", en: "Finance", bn: "অর্থ", roles: FIN, view: () => <Finance />, group: "money" },
   { path: "/site-text", icon: "edit", en: "Website text", bn: "ওয়েবসাইটের লেখা", roles: ["it_web_secretary"], view: () => <SiteText />, group: "site" },

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { DEMO, supabase } from "./supabase";
 import * as demo from "./demo";
-import type { ContentRow, Donor, Duty, Expense, Fund, FundExpense, Member, MemberEvent, Post, Program, Story, StoryGroup } from "./types";
+import type { Team, ContentRow, Donor, Duty, Expense, Fund, FundExpense, Member, MemberEvent, Post, Program, Story, StoryGroup } from "./types";
 
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 60));
 
@@ -44,6 +44,14 @@ export const api = {
     if (!data) return { program: null, expenses: [] };
     const expenses = await rows<Expense>(supabase.from("program_expenses").select("id,program_id,title,amount,photo_url,bn").eq("program_id", data.id).order("expense_date"));
     return { program: data as Program, expenses };
+  },
+
+  /** Working teams with their leaders and members, in display order. */
+  teams: async (): Promise<Team[]> => {
+    if (DEMO) return wait([]);
+    const list = await rows<Team>(supabase.from("teams").select("id,name,purpose,bn,position,team_members(id,member_code,name,is_lead,position)").order("position"));
+    for (const t of list) t.team_members.sort((a, b) => Number(b.is_lead) - Number(a.is_lead) || a.position - b.position);
+    return list;
   },
 
   members: (): Promise<Member[]> => (DEMO ? wait(demo.demoMembers) : rows<Member>(supabase.rpc("get_public_members"))),

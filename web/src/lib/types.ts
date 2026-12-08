@@ -48,6 +48,9 @@ export interface Member {
   address?: string;
 }
 
+export interface TeamMember { id: string; member_code: string | null; name: string; is_lead: boolean; position: number }
+export interface Team { id: string; name: string; purpose: string; bn: BnFields; position: number; team_members: TeamMember[] }
+
 export interface Duty { id: string; position: string; title: string; bn: BnFields; group_order: number }
 
 export interface Post {

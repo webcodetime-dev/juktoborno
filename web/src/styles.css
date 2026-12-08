@@ -661,3 +661,26 @@ html:lang(bn) .pmcard-name { line-height: 1.35; }
 .info-link:hover { color: var(--gold); border-color: var(--gold); }
 .info dd.info-addr { font-weight: 500; max-width: 34ch; line-height: 1.55; }
 .info dd a { overflow-wrap: anywhere; }
+
+/* ---------- Working teams (members page and profiles) ---------- */
+.tm-lead { max-width: 62ch; margin: -6px 0 28px; color: var(--muted); }
+.tm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 18px; }
+.tm-card { padding: clamp(20px, 3vw, 30px); border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, var(--s2), var(--s1)); display: flex; flex-direction: column; gap: 16px; }
+.tm-name { margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.45rem); line-height: 1.25; font-weight: 650; color: var(--gold); }
+.tm-purpose { margin: 0; color: var(--text); opacity: .86; }
+.tm-row { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tm-label { font-size: .85rem; color: var(--muted); }
+.tm-people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tm-chip { display: inline-flex; align-items: center; gap: 9px; padding: 4px 14px 4px 4px; border-radius: 999px; background: rgba(243, 238, 226, .06); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: .95rem; line-height: 1.2; }
+a.tm-chip:hover { border-color: var(--line2); background: rgba(243, 238, 226, .1); }
+a.tm-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tm-face { width: 32px; height: 32px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2a2412; color: var(--gold); font-weight: 700; font-size: .9rem; }
+.tm-face img { width: 100%; height: 100%; object-fit: cover; }
+.tm-leads .tm-chip { border-color: rgba(242, 194, 48, .55); background: rgba(242, 194, 48, .1); }
+.tm-leads .tm-face { box-shadow: 0 0 0 2px var(--gold); }
+.pf-teams { margin: 0 0 28px; }
+.pf-teams ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pf-teams li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pf-team { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line2); }
+.pf-team:hover { border-color: var(--gold); }
+.pf-team-lead { font-size: .78rem; font-weight: 650; padding: 2px 10px; border-radius: 999px; background: rgba(242, 194, 48, .15); color: var(--gold); }

@@ -5,7 +5,7 @@ import { Cover, Field, Frame, LangSwitch, MemberCard, PageHead, QrFlip, Sent, So
 import { api, useLoad } from "./lib/api";
 import { DEMO, supabase } from "./lib/supabase";
 import { fmtDate, paragraphs, pick, relTime } from "./lib/format";
-import type { Kind, Member, Post, Program } from "./lib/types";
+import type { Kind, Member, Post, Program, TeamMember } from "./lib/types";
 import logoFull from "./assets/logo-full.webp";
 import { Hero } from "./hero";
 import { PhotoStrip } from "./photostrip";
@@ -422,6 +422,50 @@ export function ProgramDetail({ slug }: { slug: string }) {
 
 /* ---------- Members ---------- */
 
+/** The working teams, with leaders and members linked to their profiles. */
+function Teams({ members }: { members: Member[] }) {
+  const { t, lang, num } = useI18n();
+  const teams = useLoad(api.teams);
+  if (!teams.data?.length) return null;
+  const byCode = new Map(members.filter((m) => m.member_id).map((m) => [m.member_id as string, m]));
+  const person = (p: TeamMember) => {
+    const m = p.member_code ? byCode.get(p.member_code) : undefined;
+    const name = m ? pick(m, "full_name", lang) : p.name;
+    const face = m?.avatar_url ? <img src={m.avatar_url} alt="" loading="lazy" /> : <span lang="bn">{(name || "?").trim().charAt(0)}</span>;
+    const inner = <><span className="tm-face">{face}</span><span className="tm-pname">{name}</span></>;
+    return <li key={p.id}>{m ? <Link to={`member-${m.slug}`} className="tm-chip">{inner}</Link> : <span className="tm-chip">{inner}</span>}</li>;
+  };
+  return (
+    <section className="sec wrap" id="teams">
+      <div className="sec-head team-head">
+        <h2 className="h2">{t.members.teams.title}</h2>
+        <span className="team-count">{num(teams.data.length)} {lang === "bn" ? "টি দল" : "teams"}</span>
+      </div>
+      <p className="lead tm-lead">{t.members.teams.lead}</p>
+      <div className="tm-grid">
+        {teams.data.map((team) => {
+          const leads = team.team_members.filter((p) => p.is_lead);
+          const rest = team.team_members.filter((p) => !p.is_lead);
+          return (
+            <article key={team.id} className="tm-card">
+              <h3 className="tm-name">{team.name}</h3>
+              <p className="tm-purpose" lang={lang}>{pick(team, "purpose", lang)}</p>
+              <div className="tm-row tm-leads">
+                <span className="tm-label">{leads.length > 1 ? t.members.teams.leadN : t.members.teams.lead1}</span>
+                <ul className="tm-people">{leads.map(person)}</ul>
+              </div>
+              <div className="tm-row">
+                <span className="tm-label">{t.members.teams.members} · {t.members.teams.count.replace("{n}", num(rest.length))}</span>
+                <ul className="tm-people">{rest.map(person)}</ul>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function Members() {
   const { t, lang, num, settings } = useI18n();
   const members = useLoad(api.members);
@@ -472,6 +516,7 @@ export function Members() {
         </Status>
         <p className="verify-cta"><Link to="verify" className="tlink">{t.members.verifyCta}</Link></p>
       </section>
+      <Teams members={list} />
     </>
   );
 }
@@ -481,6 +526,8 @@ export function MemberDetail({ slug }: { slug: string }) {
   const members = useLoad(api.members);
   const m = members.data?.find((x) => x.slug === slug);
   const events = useLoad(() => (m?.member_id ? api.memberEvents(m.member_id) : Promise.resolve([])), [m?.member_id]);
+  const teams = useLoad(api.teams);
+  const myTeams = (teams.data ?? []).map((tm) => ({ tm, me: tm.team_members.find((p) => p.member_code && p.member_code === m?.member_id) })).filter((x) => x.me);
   const [zoom, setZoom] = useState<string | null>(null);
   useEffect(() => {
     if (!zoom) return;
@@ -526,6 +573,14 @@ export function MemberDetail({ slug }: { slug: string }) {
       <section className="sec wrap pf-body">
         <div>
           {m.bio && (<><h2 className="h3">{t.members.about}</h2><p className="lead">{pick(m, "bio", lang)}</p></>)}
+          {myTeams.length > 0 && (
+            <div className="pf-teams">
+              <h2 className="h3">{t.members.teams.mine}</h2>
+              <ul>{myTeams.map(({ tm, me }) => (
+                <li key={tm.id}><Link to="members" className="pf-team">{tm.name}</Link>{me!.is_lead && <span className="pf-team-lead">{t.members.teams.leads}</span>}</li>
+              ))}</ul>
+            </div>
+          )}
           {(events.data?.length ?? 0) > 0 && (
             <div className="pf-events">
               <h2 className="h3">{t.members.eventsTitle}</h2>
