@@ -77,3 +77,11 @@ a.stat:hover { background: var(--s3); }
 .push-nudge .icon-btn { position: absolute; top: 2px; right: 2px; }
 .push-nudge .item-sub { white-space: normal; }
 .push-check .item-sub, .push-check .item-title { white-space: normal; }
+
+/* ---------- Teams ---------- */
+.tm-mine { border-color: color-mix(in srgb, var(--gold, #e2b33c) 55%, transparent); }
+.tm-group { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tm-people { display: flex; flex-wrap: wrap; gap: 8px; }
+.tm-person { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; border-radius: 999px; background: var(--s2); border: 1px solid var(--line); font-size: .92rem; }
+.tm-leads .tm-person { border-color: color-mix(in srgb, var(--gold, #e2b33c) 55%, transparent); background: color-mix(in srgb, var(--gold, #e2b33c) 12%, transparent); }
+.tm-person.is-me { font-weight: 650; }

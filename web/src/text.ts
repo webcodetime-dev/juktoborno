@@ -74,7 +74,6 @@ export const en = {
   members: {
     title: "Principal members",
     lead: "The people who run Jukto Borno. Every member has a verified ID you can check.",
-    teams: { title: "Our teams", lead: "Every principal member works in one or more teams. The leaders make sure everyone in their team does their part.", lead1: "Leader", leadN: "Leaders", members: "Members", count: "{n} people", mine: "Teams", leads: "Leader" },
     view: "View profile",
     back: "All members",
     verified: "Verified member",
@@ -246,7 +245,6 @@ export const bn: Dict = {
   members: {
     title: "প্রিন্সিপাল মেম্বার",
     lead: "যাঁরা যুক্তবর্ণ চালান। প্রত্যেক সদস্যের একটি ভেরিফাইড আইডি আছে, যা আপনি যাচাই করতে পারেন।",
-    teams: { title: "আমাদের দল", lead: "প্রত্যেক প্রিন্সিপাল মেম্বার এক বা একাধিক দলে কাজ করেন। দলের লিডার খেয়াল রাখেন দলের সবাই ঠিকমতো কাজ করছেন কি না।", lead1: "লিডার", leadN: "লিডার", members: "সদস্য", count: "{n} জন", mine: "যে দলে আছেন", leads: "লিডার" },
     view: "প্রোফাইল দেখুন",
     back: "সব সদস্য",
     verified: "ভেরিফাইড সদস্য",

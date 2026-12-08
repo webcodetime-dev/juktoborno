@@ -6,6 +6,7 @@ import { Icon } from "@shared/icons";
 import logo from "@shared/assets/logo-small.webp";
 import { Conversation, Inbox, useUnread } from "./chat";
 import { NotificationSettings, usePushSync } from "./notify";
+import { Teams } from "./teams";
 import { Duties, Fund, Home, Meetings, More, Notices, Notifications, Points, Profile, TaskDetail, Tasks, useUnreadNotifs } from "./pages";
 
 export default function App() {
@@ -43,6 +44,7 @@ function Shell({ path }: { path: string }) {
     case "meetings": title = L("Meetings", "মিটিং"); view = <Meetings />; back = "/more"; break;
     case "points": title = L("Points", "পয়েন্ট"); view = <Points />; back = "/more"; break;
     case "duties": title = L("My duties", "আমার দায়িত্ব"); view = <Duties />; back = "/more"; break;
+    case "teams": title = L("Teams", "দলসমূহ"); view = <Teams />; back = "/more"; break;
     case "notifications": title = L("Notifications", "নোটিফিকেশন"); view = <Notifications />; back = "/more"; break;
     case "notification-settings": title = L("Notification settings", "নোটিফিকেশন সেটিং"); view = <NotificationSettings />; back = "/more"; break;
     case "profile": title = L("My profile", "আমার প্রোফাইল"); view = <Profile />; back = "/more"; break;
@@ -62,6 +64,7 @@ function Shell({ path }: { path: string }) {
     ["/meetings", "calendar", L("Meetings", "মিটিং")],
     ["/points", "trophy", L("Points", "পয়েন্ট")],
     ["/duties", "list", L("My duties", "আমার দায়িত্ব")],
+    ["/teams", "group", L("Teams", "দলসমূহ")],
     ["/notifications", "bell", L("Notifications", "নোটিফিকেশন"), notifs],
   ];
   const on = (to: string) => (to === "/" ? path === "/" : path === to || path.startsWith(to + "/"));

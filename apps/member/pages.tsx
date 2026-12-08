@@ -571,6 +571,7 @@ export function More() {
     ["/meetings", "calendar", L("Meetings", "মিটিং")],
     ["/points", "trophy", L("Points & leaderboard", "পয়েন্ট ও লিডারবোর্ড")],
     ["/duties", "list", L("My duties", "আমার দায়িত্ব")],
+    ["/teams", "group", L("Teams", "দলসমূহ")],
     ["/notifications", "bell", L("Notifications", "নোটিফিকেশন")],
     ["/notification-settings", "settings", L("Notification settings", "নোটিফিকেশন সেটিং")],
     ["/profile", "user", L("My profile", "আমার প্রোফাইল")],
